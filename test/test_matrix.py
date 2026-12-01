@@ -6,8 +6,11 @@
 # **************************************************************************************
 
 import unittest
+from typing import Tuple
 
+import satelles
 from satelles.matrix import (
+    Matrix2x2,
     get_rotation_matrix_x,
     get_rotation_matrix_y,
     get_rotation_matrix_z,
@@ -190,6 +193,35 @@ class TestMultiply(unittest.TestCase):
         for row, expected_row in zip(result, expected):
             for value, expected_value in zip(row, expected_row):
                 self.assertAlmostEqual(value, expected_value, places=12)
+
+
+# **************************************************************************************
+
+
+class TestMatrix2x2(unittest.TestCase):
+    def test_matrix_2x2_is_tuple_of_two_float_pairs(self) -> None:
+        self.assertEqual(
+            Matrix2x2,
+            Tuple[
+                Tuple[float, float],
+                Tuple[float, float],
+            ],
+        )
+
+    def test_matrix_2x2_is_exported_from_package_root(self) -> None:
+        self.assertIs(satelles.Matrix2x2, Matrix2x2)
+        self.assertIn("Matrix2x2", satelles.__all__)
+
+    def test_matrix_2x2_annotates_2x2_tuple(self) -> None:
+        matrix: Matrix2x2 = (
+            (1.0, 2.0),
+            (3.0, 4.0),
+        )
+
+        self.assertEqual(len(matrix), 2)
+
+        for row in matrix:
+            self.assertEqual(len(row), 2)
 
 
 # **************************************************************************************
