@@ -10,6 +10,13 @@ from typing import Tuple
 
 # **************************************************************************************
 
+Matrix2x2 = Tuple[
+    Tuple[float, float],
+    Tuple[float, float],
+]
+
+# **************************************************************************************
+
 Matrix3x3 = Tuple[
     Tuple[float, float, float],
     Tuple[float, float, float],
