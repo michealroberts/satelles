@@ -284,3 +284,49 @@ def get_matrix_sum(
 
 
 # **************************************************************************************
+
+
+@overload
+def get_matrix_difference(i: Matrix2x2, j: Matrix2x2) -> Matrix2x2: ...
+
+
+@overload
+def get_matrix_difference(i: Matrix3x3, j: Matrix3x3) -> Matrix3x3: ...
+
+
+def get_matrix_difference(
+    i: Union[Matrix2x2, Matrix3x3],
+    j: Union[Matrix2x2, Matrix3x3],
+) -> Union[Matrix2x2, Matrix3x3]:
+    """
+    Subtract one 2x2 or 3x3 matrix from another element-wise, (i - j).
+
+    Args:
+        i (Matrix2x2 | Matrix3x3): The left-hand matrix, (the minuend).
+        j (Matrix2x2 | Matrix3x3): The right-hand matrix, (the subtrahend, same size as i).
+
+    Returns:
+        Matrix2x2 | Matrix3x3: The difference of the two matrices, (same size as i).
+
+    Raises:
+        ValueError: If the matrices are not the same size, or not 2x2 or 3x3.
+    """
+    if len(i) == 2 and len(j) == 2:
+        return (
+            (i[0][0] - j[0][0], i[0][1] - j[0][1]),
+            (i[1][0] - j[1][0], i[1][1] - j[1][1]),
+        )
+
+    if len(i) != 3 or len(j) != 3:
+        raise ValueError(
+            f"Cannot subtract a {len(j)}x{len(j)} matrix from a {len(i)}x{len(i)} matrix.",
+        )
+
+    return (
+        (i[0][0] - j[0][0], i[0][1] - j[0][1], i[0][2] - j[0][2]),
+        (i[1][0] - j[1][0], i[1][1] - j[1][1], i[1][2] - j[1][2]),
+        (i[2][0] - j[2][0], i[2][1] - j[2][1], i[2][2] - j[2][2]),
+    )
+
+
+# **************************************************************************************
