@@ -12,6 +12,7 @@ import satelles
 from satelles.matrix import (
     Matrix2x2,
     get_identity_matrix,
+    get_matrix_sum,
     get_matrix_transpose,
     get_rotation_matrix_x,
     get_rotation_matrix_y,
@@ -456,6 +457,125 @@ class TestGetMatrixTranspose(unittest.TestCase):
     def test_get_matrix_transpose_is_exported_from_package_root(self) -> None:
         self.assertIs(satelles.get_matrix_transpose, get_matrix_transpose)
         self.assertIn("get_matrix_transpose", satelles.__all__)
+
+
+# **************************************************************************************
+
+
+class TestGetMatrixSum(unittest.TestCase):
+    def test_get_matrix_sum_2x2(self) -> None:
+        i: Matrix2x2 = (
+            (1.0, 2.0),
+            (3.0, 4.0),
+        )
+
+        j: Matrix2x2 = (
+            (5.0, 6.0),
+            (7.0, 8.0),
+        )
+
+        self.assertEqual(
+            get_matrix_sum(i, j),
+            (
+                (6.0, 8.0),
+                (10.0, 12.0),
+            ),
+        )
+
+    def test_get_matrix_sum_3x3(self) -> None:
+        i = (
+            (1.0, 2.0, 3.0),
+            (4.0, 5.0, 6.0),
+            (7.0, 8.0, 9.0),
+        )
+
+        j = (
+            (9.0, 8.0, 7.0),
+            (6.0, 5.0, 4.0),
+            (3.0, 2.0, 1.0),
+        )
+
+        self.assertEqual(
+            get_matrix_sum(i, j),
+            (
+                (10.0, 10.0, 10.0),
+                (10.0, 10.0, 10.0),
+                (10.0, 10.0, 10.0),
+            ),
+        )
+
+    def test_get_matrix_sum_is_commutative(self) -> None:
+        i = (
+            (1.0, -2.0, 3.5),
+            (0.25, 5.0, -6.0),
+            (7.0, 8.0, 0.0),
+        )
+
+        j = get_rotation_matrix_y(60.0)
+
+        self.assertEqual(get_matrix_sum(i, j), get_matrix_sum(j, i))
+
+    def test_get_matrix_sum_with_zero_returns_original(self) -> None:
+        zero_2x2: Matrix2x2 = (
+            (0.0, 0.0),
+            (0.0, 0.0),
+        )
+
+        matrix_2x2: Matrix2x2 = (
+            (1.0, 2.0),
+            (3.0, 4.0),
+        )
+
+        zero_3x3 = (
+            (0.0, 0.0, 0.0),
+            (0.0, 0.0, 0.0),
+            (0.0, 0.0, 0.0),
+        )
+
+        matrix_3x3 = get_rotation_matrix_z(90.0)
+
+        self.assertEqual(get_matrix_sum(matrix_2x2, zero_2x2), matrix_2x2)
+        self.assertEqual(get_matrix_sum(matrix_3x3, zero_3x3), matrix_3x3)
+
+    def test_get_matrix_sum_transpose_is_sum_of_transposes(self) -> None:
+        i = (
+            (1.0, 2.0, 3.0),
+            (4.0, 5.0, 6.0),
+            (7.0, 8.0, 9.0),
+        )
+
+        j = get_rotation_matrix_x(45.0)
+
+        self.assertEqual(
+            get_matrix_transpose(get_matrix_sum(i, j)),
+            get_matrix_sum(get_matrix_transpose(i), get_matrix_transpose(j)),
+        )
+
+    def test_get_matrix_sum_mismatched_sizes_raises_value_error(self) -> None:
+        i = get_identity_matrix(2)
+
+        j = get_identity_matrix(3)
+
+        with self.assertRaises(ValueError):
+            get_matrix_sum(i, j)  # type: ignore
+
+        with self.assertRaises(ValueError):
+            get_matrix_sum(j, i)  # type: ignore
+
+    def test_get_matrix_sum_invalid_size_raises_value_error(self) -> None:
+        matrix = (
+            (1.0, 0.0, 0.0, 0.0),
+            (0.0, 1.0, 0.0, 0.0),
+            (0.0, 0.0, 1.0, 0.0),
+            (0.0, 0.0, 0.0, 1.0),
+        )
+
+        with self.assertRaises(ValueError):
+            get_matrix_sum(matrix, matrix)  # type: ignore
+
+    def test_get_matrix_sum_is_exported_from_package_root(self) -> None:
+        self.assertIs(satelles.get_matrix_sum, get_matrix_sum)
+        self.assertIn("get_matrix_sum", satelles.__all__)
 
 
 # **************************************************************************************
