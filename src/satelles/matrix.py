@@ -194,3 +194,47 @@ def get_identity_matrix(size: Literal[2, 3]) -> Union[Matrix2x2, Matrix3x3]:
 
 
 # **************************************************************************************
+
+
+@overload
+def get_matrix_transpose(matrix: Matrix2x2) -> Matrix2x2: ...
+
+
+@overload
+def get_matrix_transpose(matrix: Matrix3x3) -> Matrix3x3: ...
+
+
+def get_matrix_transpose(
+    matrix: Union[Matrix2x2, Matrix3x3],
+) -> Union[Matrix2x2, Matrix3x3]:
+    """
+    Transpose a 2x2 or 3x3 matrix, (swap its rows and columns).
+
+    Args:
+        matrix (Matrix2x2 | Matrix3x3): The matrix to transpose.
+
+    Returns:
+        Matrix2x2 | Matrix3x3: The transposed matrix, (same size as matrix).
+
+    Raises:
+        ValueError: If the matrix is not 2x2 or 3x3.
+    """
+    if len(matrix) == 2:
+        return (
+            (matrix[0][0], matrix[1][0]),
+            (matrix[0][1], matrix[1][1]),
+        )
+
+    if len(matrix) != 3:
+        raise ValueError(
+            f"Cannot transpose a {len(matrix)}x{len(matrix)} matrix.",
+        )
+
+    return (
+        (matrix[0][0], matrix[1][0], matrix[2][0]),
+        (matrix[0][1], matrix[1][1], matrix[2][1]),
+        (matrix[0][2], matrix[1][2], matrix[2][2]),
+    )
+
+
+# **************************************************************************************
