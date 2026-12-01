@@ -80,6 +80,7 @@ from .light import (
 from .matrix import (
     Matrix2x2,
     Matrix3x3,
+    get_identity_matrix,
     get_rotation_matrix_x,
     get_rotation_matrix_y,
     get_rotation_matrix_z,
@@ -208,6 +209,7 @@ __all__: list[str] = [
     "get_semi_latus_rectum",
     "get_semi_major_axis",
     "get_true_anomaly",
+    "get_identity_matrix",
     "get_rotation_matrix_x",
     "get_rotation_matrix_y",
     "get_rotation_matrix_z",
