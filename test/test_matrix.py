@@ -12,6 +12,7 @@ import satelles
 from satelles.matrix import (
     Matrix2x2,
     get_identity_matrix,
+    get_matrix_transpose,
     get_rotation_matrix_x,
     get_rotation_matrix_y,
     get_rotation_matrix_z,
@@ -352,6 +353,109 @@ class TestGetIdentityMatrix(unittest.TestCase):
     def test_get_identity_matrix_is_exported_from_package_root(self) -> None:
         self.assertIs(satelles.get_identity_matrix, get_identity_matrix)
         self.assertIn("get_identity_matrix", satelles.__all__)
+
+
+# **************************************************************************************
+
+
+class TestGetMatrixTranspose(unittest.TestCase):
+    def test_get_matrix_transpose_2x2(self) -> None:
+        matrix: Matrix2x2 = (
+            (1.0, 2.0),
+            (3.0, 4.0),
+        )
+
+        self.assertEqual(
+            get_matrix_transpose(matrix),
+            (
+                (1.0, 3.0),
+                (2.0, 4.0),
+            ),
+        )
+
+    def test_get_matrix_transpose_3x3(self) -> None:
+        matrix = (
+            (1.0, 2.0, 3.0),
+            (4.0, 5.0, 6.0),
+            (7.0, 8.0, 9.0),
+        )
+
+        self.assertEqual(
+            get_matrix_transpose(matrix),
+            (
+                (1.0, 4.0, 7.0),
+                (2.0, 5.0, 8.0),
+                (3.0, 6.0, 9.0),
+            ),
+        )
+
+    def test_get_matrix_transpose_of_transpose_returns_original(self) -> None:
+        matrix_2x2: Matrix2x2 = (
+            (1.0, 2.0),
+            (3.0, 4.0),
+        )
+
+        matrix_3x3 = (
+            (1.0, 2.0, 3.0),
+            (4.0, 5.0, 6.0),
+            (7.0, 8.0, 9.0),
+        )
+
+        self.assertEqual(
+            get_matrix_transpose(get_matrix_transpose(matrix_2x2)),
+            matrix_2x2,
+        )
+
+        self.assertEqual(
+            get_matrix_transpose(get_matrix_transpose(matrix_3x3)),
+            matrix_3x3,
+        )
+
+    def test_get_matrix_transpose_of_identity_returns_identity(self) -> None:
+        self.assertEqual(
+            get_matrix_transpose(get_identity_matrix(2)),
+            get_identity_matrix(2),
+        )
+
+        self.assertEqual(
+            get_matrix_transpose(get_identity_matrix(3)),
+            get_identity_matrix(3),
+        )
+
+    def test_get_matrix_transpose_of_rotation_is_inverse_rotation(self) -> None:
+        result = get_matrix_transpose(get_rotation_matrix_z(30.0))
+
+        expected = get_rotation_matrix_z(-30.0)
+
+        for row, expected_row in zip(result, expected):
+            for value, expected_value in zip(row, expected_row):
+                self.assertAlmostEqual(value, expected_value, places=12)
+
+    def test_get_matrix_transpose_of_rotation_times_rotation_is_identity(
+        self,
+    ) -> None:
+        rotation = get_rotation_matrix_x(42.0)
+
+        result = multiply(rotation, get_matrix_transpose(rotation))
+
+        for row, expected_row in zip(result, get_identity_matrix(3)):
+            for value, expected_value in zip(row, expected_row):
+                self.assertAlmostEqual(value, expected_value, places=12)
+
+    def test_get_matrix_transpose_invalid_size_raises_value_error(self) -> None:
+        matrix = (
+            (1.0, 0.0, 0.0, 0.0),
+            (0.0, 1.0, 0.0, 0.0),
+            (0.0, 0.0, 1.0, 0.0),
+            (0.0, 0.0, 0.0, 1.0),
+        )
+
+        with self.assertRaises(ValueError):
+            get_matrix_transpose(matrix)  # type: ignore
+
+    def test_get_matrix_transpose_is_exported_from_package_root(self) -> None:
+        self.assertIs(satelles.get_matrix_transpose, get_matrix_transpose)
+        self.assertIn("get_matrix_transpose", satelles.__all__)
 
 
 # **************************************************************************************
