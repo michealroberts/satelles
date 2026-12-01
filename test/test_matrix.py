@@ -226,6 +226,85 @@ class TestMatrix2x2(unittest.TestCase):
 
 # **************************************************************************************
 
+
+class TestMultiply2x2(unittest.TestCase):
+    def test_multiply_2x2_by_identity_returns_original(self) -> None:
+        identity: Matrix2x2 = (
+            (1.0, 0.0),
+            (0.0, 1.0),
+        )
+
+        matrix: Matrix2x2 = (
+            (1.0, 2.0),
+            (3.0, 4.0),
+        )
+
+        self.assertEqual(multiply(identity, matrix), matrix)
+        self.assertEqual(multiply(matrix, identity), matrix)
+
+    def test_multiply_2x2_identity_by_identity_returns_identity(self) -> None:
+        identity: Matrix2x2 = (
+            (1.0, 0.0),
+            (0.0, 1.0),
+        )
+
+        self.assertEqual(multiply(identity, identity), identity)
+
+    def test_multiply_2x2_returns_product(self) -> None:
+        i: Matrix2x2 = (
+            (1.0, 2.0),
+            (3.0, 4.0),
+        )
+
+        j: Matrix2x2 = (
+            (5.0, 6.0),
+            (7.0, 8.0),
+        )
+
+        self.assertEqual(
+            multiply(i, j),
+            (
+                (19.0, 22.0),
+                (43.0, 50.0),
+            ),
+        )
+
+    def test_multiply_2x2_is_not_commutative(self) -> None:
+        i: Matrix2x2 = (
+            (1.0, 2.0),
+            (3.0, 4.0),
+        )
+
+        j: Matrix2x2 = (
+            (5.0, 6.0),
+            (7.0, 8.0),
+        )
+
+        self.assertEqual(
+            multiply(j, i),
+            (
+                (23.0, 34.0),
+                (31.0, 46.0),
+            ),
+        )
+
+    def test_multiply_mismatched_sizes_raises_value_error(self) -> None:
+        i: Matrix2x2 = (
+            (1.0, 0.0),
+            (0.0, 1.0),
+        )
+
+        j = get_rotation_matrix_z(90.0)
+
+        with self.assertRaises(ValueError):
+            multiply(i, j)  # type: ignore
+
+        with self.assertRaises(ValueError):
+            multiply(j, i)  # type: ignore
+
+
+# **************************************************************************************
+
 if __name__ == "__main__":
     unittest.main()
 

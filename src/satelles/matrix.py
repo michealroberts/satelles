@@ -6,7 +6,7 @@
 # **************************************************************************************
 
 from math import cos, radians, sin
-from typing import Tuple
+from typing import Tuple, Union, overload
 
 # **************************************************************************************
 
@@ -92,17 +92,48 @@ def get_rotation_matrix_z(angle: float) -> Matrix3x3:
 # **************************************************************************************
 
 
-def multiply(i: Matrix3x3, j: Matrix3x3) -> Matrix3x3:
+@overload
+def multiply(i: Matrix2x2, j: Matrix2x2) -> Matrix2x2: ...
+
+
+@overload
+def multiply(i: Matrix3x3, j: Matrix3x3) -> Matrix3x3: ...
+
+
+def multiply(
+    i: Union[Matrix2x2, Matrix3x3],
+    j: Union[Matrix2x2, Matrix3x3],
+) -> Union[Matrix2x2, Matrix3x3]:
     """
-    Multiply two 3x3 matrices.
+    Multiply two 2x2 or two 3x3 matrices.
 
     Args:
-        i (Matrix3x3): The left-hand matrix.
-        j (Matrix3x3): The right-hand matrix.
+        i (Matrix2x2 | Matrix3x3): The left-hand matrix.
+        j (Matrix2x2 | Matrix3x3): The right-hand matrix, (same size as i).
 
     Returns:
-        Matrix3x3: The product of the two matrices.
+        Matrix2x2 | Matrix3x3: The product of the two matrices, (same size as i).
+
+    Raises:
+        ValueError: If the two matrices are not the same size.
     """
+    if len(i) == 2 and len(j) == 2:
+        return (
+            (
+                i[0][0] * j[0][0] + i[0][1] * j[1][0],
+                i[0][0] * j[0][1] + i[0][1] * j[1][1],
+            ),
+            (
+                i[1][0] * j[0][0] + i[1][1] * j[1][0],
+                i[1][0] * j[0][1] + i[1][1] * j[1][1],
+            ),
+        )
+
+    if len(i) != 3 or len(j) != 3:
+        raise ValueError(
+            f"Cannot multiply a {len(i)}x{len(i)} matrix by a {len(j)}x{len(j)} matrix."
+        )
+
     return (
         (
             i[0][0] * j[0][0] + i[0][1] * j[1][0] + i[0][2] * j[2][0],
