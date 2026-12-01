@@ -11,6 +11,7 @@ from typing import Tuple
 import satelles
 from satelles.matrix import (
     Matrix2x2,
+    get_identity_matrix,
     get_rotation_matrix_x,
     get_rotation_matrix_y,
     get_rotation_matrix_z,
@@ -301,6 +302,56 @@ class TestMultiply2x2(unittest.TestCase):
 
         with self.assertRaises(ValueError):
             multiply(j, i)  # type: ignore
+
+
+# **************************************************************************************
+
+
+class TestGetIdentityMatrix(unittest.TestCase):
+    def test_get_identity_matrix_2x2(self) -> None:
+        self.assertEqual(
+            get_identity_matrix(2),
+            (
+                (1.0, 0.0),
+                (0.0, 1.0),
+            ),
+        )
+
+    def test_get_identity_matrix_3x3(self) -> None:
+        self.assertEqual(
+            get_identity_matrix(3),
+            (
+                (1.0, 0.0, 0.0),
+                (0.0, 1.0, 0.0),
+                (0.0, 0.0, 1.0),
+            ),
+        )
+
+    def test_get_identity_matrix_2x2_is_multiplicative_identity(self) -> None:
+        matrix: Matrix2x2 = (
+            (1.0, 2.0),
+            (3.0, 4.0),
+        )
+
+        self.assertEqual(multiply(get_identity_matrix(2), matrix), matrix)
+        self.assertEqual(multiply(matrix, get_identity_matrix(2)), matrix)
+
+    def test_get_identity_matrix_3x3_is_multiplicative_identity(self) -> None:
+        matrix = get_rotation_matrix_z(90.0)
+
+        self.assertEqual(multiply(get_identity_matrix(3), matrix), matrix)
+        self.assertEqual(multiply(matrix, get_identity_matrix(3)), matrix)
+
+    def test_get_identity_matrix_invalid_size_raises_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            get_identity_matrix(4)  # type: ignore
+
+        with self.assertRaises(ValueError):
+            get_identity_matrix(1)  # type: ignore
+
+    def test_get_identity_matrix_is_exported_from_package_root(self) -> None:
+        self.assertIs(satelles.get_identity_matrix, get_identity_matrix)
+        self.assertIn("get_identity_matrix", satelles.__all__)
 
 
 # **************************************************************************************

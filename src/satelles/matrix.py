@@ -6,7 +6,7 @@
 # **************************************************************************************
 
 from math import cos, radians, sin
-from typing import Tuple, Union, overload
+from typing import Literal, Tuple, Union, overload
 
 # **************************************************************************************
 
@@ -151,6 +151,46 @@ def multiply(
             i[2][0] * j[0][2] + i[2][1] * j[1][2] + i[2][2] * j[2][2],
         ),
     )
+
+
+# **************************************************************************************
+
+
+@overload
+def get_identity_matrix(size: Literal[2]) -> Matrix2x2: ...
+
+
+@overload
+def get_identity_matrix(size: Literal[3]) -> Matrix3x3: ...
+
+
+def get_identity_matrix(size: Literal[2, 3]) -> Union[Matrix2x2, Matrix3x3]:
+    """
+    Create a 2x2 or 3x3 identity matrix.
+
+    Args:
+        size (Literal[2, 3]): The number of rows (and columns) of the matrix.
+
+    Returns:
+        Matrix2x2 | Matrix3x3: The identity matrix of the requested size.
+
+    Raises:
+        ValueError: If the size is not 2 or 3.
+    """
+    if size == 2:
+        return (
+            (1.0, 0.0),
+            (0.0, 1.0),
+        )
+
+    if size == 3:
+        return (
+            (1.0, 0.0, 0.0),
+            (0.0, 1.0, 0.0),
+            (0.0, 0.0, 1.0),
+        )
+
+    raise ValueError(f"Cannot create a {size}x{size} identity matrix.")
 
 
 # **************************************************************************************
