@@ -238,6 +238,155 @@ class TestMultiply(unittest.TestCase):
 
         self.assertIsInstance(multiply(identity, identity), Matrix)
 
+    def test_multiply_2x3_by_3x2_returns_2x2_product(self) -> None:
+        i = (
+            (1.0, 2.0, 3.0),
+            (4.0, 5.0, 6.0),
+        )
+
+        j = (
+            (7.0, 8.0),
+            (9.0, 10.0),
+            (11.0, 12.0),
+        )
+
+        expected = (
+            (58.0, 64.0),
+            (139.0, 154.0),
+        )
+
+        self.assertEqual(multiply(i, j), expected)
+
+    def test_multiply_3x2_by_2x3_returns_3x3_product(self) -> None:
+        i = (
+            (7.0, 8.0),
+            (9.0, 10.0),
+            (11.0, 12.0),
+        )
+
+        j = (
+            (1.0, 2.0, 3.0),
+            (4.0, 5.0, 6.0),
+        )
+
+        expected = (
+            (39.0, 54.0, 69.0),
+            (49.0, 68.0, 87.0),
+            (59.0, 82.0, 105.0),
+        )
+
+        self.assertEqual(multiply(i, j), expected)
+
+    def test_multiply_non_square_returns_matrix_of_outer_sizes(self) -> None:
+        i = Matrix(
+            (
+                (1.0, 2.0, 3.0),
+                (4.0, 5.0, 6.0),
+            )
+        )
+
+        j = Matrix(
+            (
+                (1.0, 0.0, 0.0, 0.0),
+                (0.0, 1.0, 0.0, 0.0),
+                (0.0, 0.0, 1.0, 0.0),
+            )
+        )
+
+        result = multiply(i, j)
+
+        self.assertIsInstance(result, Matrix)
+        self.assertEqual((result.rows, result.columns), (2, 4))
+
+    def test_multiply_4x4_by_reversal_reverses_columns(self) -> None:
+        i = (
+            (1.0, 2.0, 3.0, 4.0),
+            (5.0, 6.0, 7.0, 8.0),
+            (9.0, 10.0, 11.0, 12.0),
+            (13.0, 14.0, 15.0, 16.0),
+        )
+
+        reversal = (
+            (0.0, 0.0, 0.0, 1.0),
+            (0.0, 0.0, 1.0, 0.0),
+            (0.0, 1.0, 0.0, 0.0),
+            (1.0, 0.0, 0.0, 0.0),
+        )
+
+        expected = (
+            (4.0, 3.0, 2.0, 1.0),
+            (8.0, 7.0, 6.0, 5.0),
+            (12.0, 11.0, 10.0, 9.0),
+            (16.0, 15.0, 14.0, 13.0),
+        )
+
+        self.assertEqual(multiply(i, reversal), expected)
+
+    def test_multiply_6x6_by_identity_returns_original(self) -> None:
+        identity = tuple(
+            tuple(1.0 if row == column else 0.0 for column in range(6))
+            for row in range(6)
+        )
+
+        matrix = tuple(
+            tuple(float(6 * row + column) for column in range(6)) for row in range(6)
+        )
+
+        self.assertEqual(multiply(identity, matrix), matrix)
+        self.assertEqual(multiply(matrix, identity), matrix)
+
+    def test_multiply_row_by_column_returns_1x1_dot_product(self) -> None:
+        row = ((1.0, 2.0, 3.0),)
+
+        column = (
+            (4.0,),
+            (5.0,),
+            (6.0,),
+        )
+
+        self.assertEqual(multiply(row, column), ((32.0,),))
+
+    def test_multiply_column_by_row_returns_outer_product(self) -> None:
+        column = (
+            (1.0,),
+            (2.0,),
+        )
+
+        row = ((3.0, 4.0, 5.0),)
+
+        expected = (
+            (3.0, 4.0, 5.0),
+            (6.0, 8.0, 10.0),
+        )
+
+        self.assertEqual(multiply(column, row), expected)
+
+    def test_multiply_inner_size_mismatch_raises_value_error(self) -> None:
+        i = (
+            (1.0, 2.0, 3.0),
+            (4.0, 5.0, 6.0),
+        )
+
+        with self.assertRaises(ValueError):
+            multiply(i, i)
+
+    def test_multiply_ragged_matrix_raises_value_error(self) -> None:
+        i = (
+            (1.0, 2.0),
+            (3.0,),
+        )
+
+        j = (
+            (1.0, 0.0),
+            (0.0, 1.0),
+        )
+
+        with self.assertRaises(ValueError):
+            multiply(i, j)
+
+        with self.assertRaises(ValueError):
+            multiply(j, i)
+
 
 # **************************************************************************************
 

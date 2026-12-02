@@ -15,6 +15,8 @@ R = TypeVar("R", bound=int)
 
 C = TypeVar("C", bound=int)
 
+K = TypeVar("K", bound=int)
+
 # **************************************************************************************
 
 
@@ -148,68 +150,33 @@ def get_rotation_matrix_z(angle: float) -> Matrix3x3:
 # **************************************************************************************
 
 
-@overload
-def multiply(i: Matrix2x2, j: Matrix2x2) -> Matrix2x2: ...
-
-
-@overload
-def multiply(i: Matrix3x3, j: Matrix3x3) -> Matrix3x3: ...
-
-
-def multiply(
-    i: Union[Matrix2x2, Matrix3x3],
-    j: Union[Matrix2x2, Matrix3x3],
-) -> Union[Matrix2x2, Matrix3x3]:
+def multiply(i: Matrix[R, K], j: Matrix[K, C]) -> Matrix[R, C]:
     """
-    Multiply two 2x2 or two 3x3 matrices.
+    Multiply an R x K matrix by a K x C matrix, of any size.
 
     Args:
-        i (Matrix2x2 | Matrix3x3): The left-hand matrix.
-        j (Matrix2x2 | Matrix3x3): The right-hand matrix, (same size as i).
+        i (Matrix[R, K]): The left-hand matrix, (R rows by K columns).
+        j (Matrix[K, C]): The right-hand matrix, (K rows by C columns).
 
     Returns:
-        Matrix2x2 | Matrix3x3: The product of the two matrices, (same size as i).
+        Matrix[R, C]: The product of the two matrices, (R rows by C columns).
 
     Raises:
-        ValueError: If the two matrices are not the same size.
+        ValueError: If either matrix is not rectangular, or if the number of columns
+        of i does not equal the number of rows of j.
     """
-    if len(i) == 2 and len(j) == 2:
-        return Matrix2x2(
-            (
-                (
-                    i[0][0] * j[0][0] + i[0][1] * j[1][0],
-                    i[0][0] * j[0][1] + i[0][1] * j[1][1],
-                ),
-                (
-                    i[1][0] * j[0][0] + i[1][1] * j[1][0],
-                    i[1][0] * j[0][1] + i[1][1] * j[1][1],
-                ),
-            )
-        )
+    left, right = Matrix(i), Matrix(j)
 
-    if len(i) != 3 or len(j) != 3:
+    if left.columns != right.rows:
         raise ValueError(
-            f"Cannot multiply a {len(i)}x{len(i)} matrix by a {len(j)}x{len(j)} matrix."
+            f"Cannot multiply a {left.rows}x{left.columns} matrix by a "
+            f"{right.rows}x{right.columns} matrix."
         )
 
-    return Matrix3x3(
-        (
-            (
-                i[0][0] * j[0][0] + i[0][1] * j[1][0] + i[0][2] * j[2][0],
-                i[0][0] * j[0][1] + i[0][1] * j[1][1] + i[0][2] * j[2][1],
-                i[0][0] * j[0][2] + i[0][1] * j[1][2] + i[0][2] * j[2][2],
-            ),
-            (
-                i[1][0] * j[0][0] + i[1][1] * j[1][0] + i[1][2] * j[2][0],
-                i[1][0] * j[0][1] + i[1][1] * j[1][1] + i[1][2] * j[2][1],
-                i[1][0] * j[0][2] + i[1][1] * j[1][2] + i[1][2] * j[2][2],
-            ),
-            (
-                i[2][0] * j[0][0] + i[2][1] * j[1][0] + i[2][2] * j[2][0],
-                i[2][0] * j[0][1] + i[2][1] * j[1][1] + i[2][2] * j[2][1],
-                i[2][0] * j[0][2] + i[2][1] * j[1][2] + i[2][2] * j[2][2],
-            ),
-        )
+    # Each element is the dot product of a row of i with a column of j:
+    return Matrix(
+        tuple(sum(a * b for a, b in zip(row, column)) for column in zip(*right))
+        for row in left
     )
 
 
