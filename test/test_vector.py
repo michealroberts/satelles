@@ -735,6 +735,156 @@ class TestVector(unittest.TestCase):
         self.assertIsInstance(vector, Vector)
         self.assertEqual(vector.to_cartesian(), {"x": 1.0, "y": 2.0, "z": 3.0})
 
+    def test_vector_add_any_size(self) -> None:
+        result = Vector((1.0, 2.0, 3.0, 4.0)).add(Vector((10.0, 20.0, 30.0, 40.0)))
+
+        self.assertIsInstance(result, Vector)
+        self.assertEqual(result, (11.0, 22.0, 33.0, 44.0))
+
+    def test_vector_subtract_any_size(self) -> None:
+        result = Vector((10.0, 20.0)).subtract(Vector((1.0, 2.0)))
+
+        self.assertIsInstance(result, Vector)
+        self.assertEqual(result, (9.0, 18.0))
+
+    def test_vector_dilate_any_size(self) -> None:
+        result = Vector((1.0, -2.0, 3.0, -4.0, 5.0)).dilate(2.0)
+
+        self.assertIsInstance(result, Vector)
+        self.assertEqual(result, (2.0, -4.0, 6.0, -8.0, 10.0))
+
+    def test_vector_magnitude_any_size(self) -> None:
+        self.assertEqual(Vector((1.0, 2.0, 2.0, 4.0)).magnitude(), 5.0)
+        self.assertEqual(Vector((3.0, 4.0)).magnitude(), 5.0)
+        self.assertEqual(Vector((-7.0,)).magnitude(), 7.0)
+
+    def test_vector_normalise_any_size(self) -> None:
+        result = Vector((3.0, 4.0)).normalise()
+
+        self.assertIsInstance(result, Vector)
+        self.assertAlmostEqual(result[0], 0.6, places=12)
+        self.assertAlmostEqual(result[1], 0.8, places=12)
+
+    def test_vector_normalise_zero_raises_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            Vector((0.0, 0.0, 0.0, 0.0)).normalise()
+
+    def test_vector_distance_any_size(self) -> None:
+        self.assertEqual(
+            Vector((1.0, 1.0, 1.0, 1.0)).distance(Vector((2.0, 3.0, 3.0, 5.0))), 5.0
+        )
+
+    def test_vector_dot_any_size(self) -> None:
+        self.assertEqual(
+            Vector((1.0, 2.0, 3.0, 4.0)).dot(Vector((5.0, 6.0, 7.0, 8.0))), 70.0
+        )
+
+    def test_vector_angle_any_size(self) -> None:
+        self.assertAlmostEqual(
+            Vector((1.0, 0.0)).angle(Vector((0.0, 1.0))), 90.0, places=12
+        )
+        self.assertAlmostEqual(
+            Vector((1.0, 2.0, 3.0, 4.0)).angle(Vector((2.0, 4.0, 6.0, 8.0))),
+            0.0,
+            places=6,
+        )
+        self.assertAlmostEqual(
+            Vector((1.0, 0.0, 0.0, 0.0)).angle(Vector((-1.0, 0.0, 0.0, 0.0))),
+            180.0,
+            places=12,
+        )
+
+    def test_vector_angle_with_zero_vector_raises_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            Vector((1.0, 0.0, 0.0, 0.0)).angle(Vector((0.0, 0.0, 0.0, 0.0)))
+
+    def test_vector_project_any_size(self) -> None:
+        result = Vector((3.0, 4.0, 5.0, 6.0)).project(Vector((0.0, 0.0, 0.0, 2.0)))
+
+        self.assertIsInstance(result, Vector)
+        self.assertEqual(result, (0.0, 0.0, 0.0, 6.0))
+
+    def test_vector_project_onto_zero_vector_raises_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            Vector((1.0, 2.0, 3.0, 4.0)).project(Vector((0.0, 0.0, 0.0, 0.0)))
+
+    def test_vector_reject_any_size(self) -> None:
+        result = Vector((3.0, 4.0, 5.0, 6.0)).reject(Vector((0.0, 0.0, 0.0, 2.0)))
+
+        self.assertIsInstance(result, Vector)
+        self.assertEqual(result, (3.0, 4.0, 5.0, 0.0))
+
+    def test_vector_operators_any_size(self) -> None:
+        i = Vector((1.0, 2.0, 3.0, 4.0))
+
+        j = Vector((4.0, 3.0, 2.0, 1.0))
+
+        self.assertEqual(i + j, (5.0, 5.0, 5.0, 5.0))
+        self.assertEqual(i - j, (-3.0, -1.0, 1.0, 3.0))
+        self.assertEqual(-i, (-1.0, -2.0, -3.0, -4.0))
+        self.assertEqual(i * 2.0, (2.0, 4.0, 6.0, 8.0))
+        self.assertEqual(2.0 * i, (2.0, 4.0, 6.0, 8.0))
+        self.assertEqual(i / 2.0, (0.5, 1.0, 1.5, 2.0))
+
+    def test_vector_mismatched_sizes_raises_value_error(self) -> None:
+        i = Vector((1.0, 2.0, 3.0))
+
+        j = Vector((1.0, 2.0, 3.0, 4.0))
+
+        for operation in (
+            i.add,
+            i.subtract,
+            i.distance,
+            i.dot,
+            i.angle,
+            i.project,
+            i.reject,
+        ):
+            with self.assertRaises(ValueError):
+                operation(j)
+
+        with self.assertRaises(ValueError):
+            i + j
+
+        with self.assertRaises(ValueError):
+            i - j
+
+    def test_vector_cross_requires_3d(self) -> None:
+        with self.assertRaises(ValueError):
+            Vector((1.0, 0.0)).cross(Vector((0.0, 1.0)))
+
+        with self.assertRaises(ValueError):
+            Vector((1.0, 0.0, 0.0, 0.0)).cross(Vector((0.0, 1.0, 0.0, 0.0)))
+
+    def test_vector_rotate_requires_3d(self) -> None:
+        with self.assertRaises(ValueError):
+            Vector((1.0, 0.0, 0.0, 0.0)).rotate(90.0, "z")
+
+    def test_vector_to_cartesian_requires_3d(self) -> None:
+        with self.assertRaises(ValueError):
+            Vector((1.0, 2.0)).to_cartesian()
+
+    def test_vector_3d_methods_match_module_functions(self) -> None:
+        i = Vector(x=1.0, y=-2.0, z=3.5)
+
+        j = Vector(x=-4.0, y=0.5, z=2.0)
+
+        ci = CartesianCoordinate(x=1.0, y=-2.0, z=3.5)
+
+        cj = CartesianCoordinate(x=-4.0, y=0.5, z=2.0)
+
+        self.assertEqual(i.add(j).to_cartesian(), add(ci, cj))
+        self.assertEqual(i.subtract(j).to_cartesian(), subtract(ci, cj))
+        self.assertEqual(i.dilate(1.5).to_cartesian(), dilate(ci, 1.5))
+        self.assertEqual(i.normalise().to_cartesian(), normalise(ci))
+        self.assertEqual(i.dot(j), dot(ci, cj))
+        self.assertEqual(i.cross(j).to_cartesian(), cross(ci, cj))
+        self.assertEqual(i.angle(j), angle(ci, cj))
+        self.assertEqual(i.distance(j), distance(ci, cj))
+        self.assertEqual(i.project(j).to_cartesian(), project(ci, cj))
+        self.assertEqual(i.reject(j).to_cartesian(), reject(ci, cj))
+        self.assertEqual(i.rotate(30.0, "y").to_cartesian(), rotate(ci, 30.0, "y"))
+
     def test_vector_is_exported_from_package_root(self) -> None:
         self.assertIs(satelles.Vector, Vector)
         self.assertIn("Vector", satelles.__all__)
