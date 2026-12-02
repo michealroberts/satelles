@@ -68,6 +68,65 @@ class Matrix(Tuple[Tuple[float, ...], ...], Generic[R, C]):
     def __repr__(self) -> str:
         return f"Matrix({tuple.__repr__(self)})"
 
+    def __matmul__(self, other: "Matrix[C, K]") -> "Matrix[R, K]":
+        """
+        Multiply this R x C matrix by a C x K matrix, e.g., i @ j.
+        """
+        return multiply(self, other)
+
+    def __add__(  # ty: ignore[invalid-method-override]
+        self, other: "Matrix[R, C]"
+    ) -> "Matrix[R, C]":
+        """
+        Add a matrix of the same size element-wise, e.g., i + j, (replacing tuple
+        concatenation).
+        """
+        return get_matrix_sum(self, other)
+
+    def __sub__(self, other: "Matrix[R, C]") -> "Matrix[R, C]":
+        """
+        Subtract a matrix of the same size element-wise, e.g., i - j.
+        """
+        return get_matrix_difference(self, other)
+
+    def __truediv__(self, other: "Matrix[C, C] | float") -> "Matrix[R, C]":
+        """
+        Divide by a square matrix, by multiplying by its inverse, e.g., i / j is
+        i @ j⁻¹, or divide every element by a scalar, e.g., matrix / 2.0.
+        """
+        if isinstance(other, (int, float)):
+            # Divide each element directly, rather than scaling by the reciprocal,
+            # so that e.g. 1.0 / 3.0 is exact to floating point precision:
+            return Matrix(tuple(value / other for value in row) for row in self)
+
+        if not isinstance(other, tuple):
+            return NotImplemented
+
+        return multiply(self, get_matrix_inverse(other))
+
+    def __mul__(  # ty: ignore[invalid-method-override]
+        self, scale: float
+    ) -> "Matrix[R, C]":
+        """
+        Multiply every element by a scalar, e.g., matrix * 2.0, (replacing tuple
+        repetition).
+        """
+        if not isinstance(scale, (int, float)):
+            return NotImplemented
+
+        return get_scaled_matrix(self, scale)
+
+    def __rmul__(  # ty: ignore[invalid-method-override]
+        self, scale: float
+    ) -> "Matrix[R, C]":
+        """
+        Multiply every element by a scalar, e.g., 2.0 * matrix.
+        """
+        if not isinstance(scale, (int, float)):
+            return NotImplemented
+
+        return get_scaled_matrix(self, scale)
+
 
 # **************************************************************************************
 
