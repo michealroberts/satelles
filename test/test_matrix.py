@@ -18,6 +18,7 @@ from satelles.matrix import (
     get_rotation_matrix_x,
     get_rotation_matrix_y,
     get_rotation_matrix_z,
+    get_scaled_matrix,
     multiply,
 )
 
@@ -732,6 +733,124 @@ class TestGetMatrixDifference(unittest.TestCase):
     def test_get_matrix_difference_is_exported_from_package_root(self) -> None:
         self.assertIs(satelles.get_matrix_difference, get_matrix_difference)
         self.assertIn("get_matrix_difference", satelles.__all__)
+
+
+# **************************************************************************************
+
+
+class TestGetScaledMatrix(unittest.TestCase):
+    def test_get_scaled_matrix_2x2(self) -> None:
+        matrix: Matrix2x2 = (
+            (1.0, 2.0),
+            (3.0, 4.0),
+        )
+
+        self.assertEqual(
+            get_scaled_matrix(matrix, 2.0),
+            (
+                (2.0, 4.0),
+                (6.0, 8.0),
+            ),
+        )
+
+    def test_get_scaled_matrix_3x3(self) -> None:
+        matrix = (
+            (1.0, 2.0, 3.0),
+            (4.0, 5.0, 6.0),
+            (7.0, 8.0, 9.0),
+        )
+
+        self.assertEqual(
+            get_scaled_matrix(matrix, -0.5),
+            (
+                (-0.5, -1.0, -1.5),
+                (-2.0, -2.5, -3.0),
+                (-3.5, -4.0, -4.5),
+            ),
+        )
+
+    def test_get_scaled_matrix_by_one_returns_original(self) -> None:
+        matrix_2x2: Matrix2x2 = (
+            (1.0, 2.0),
+            (3.0, 4.0),
+        )
+
+        matrix_3x3 = get_rotation_matrix_y(30.0)
+
+        self.assertEqual(get_scaled_matrix(matrix_2x2, 1.0), matrix_2x2)
+        self.assertEqual(get_scaled_matrix(matrix_3x3, 1.0), matrix_3x3)
+
+    def test_get_scaled_matrix_by_zero_returns_zero(self) -> None:
+        matrix_2x2: Matrix2x2 = (
+            (1.0, 2.0),
+            (3.0, 4.0),
+        )
+
+        matrix_3x3 = (
+            (1.0, 2.0, 3.0),
+            (4.0, 5.0, 6.0),
+            (7.0, 8.0, 9.0),
+        )
+
+        self.assertEqual(
+            get_scaled_matrix(matrix_2x2, 0.0),
+            (
+                (0.0, 0.0),
+                (0.0, 0.0),
+            ),
+        )
+
+        self.assertEqual(
+            get_scaled_matrix(matrix_3x3, 0.0),
+            (
+                (0.0, 0.0, 0.0),
+                (0.0, 0.0, 0.0),
+                (0.0, 0.0, 0.0),
+            ),
+        )
+
+    def test_get_scaled_matrix_of_identity_has_scale_on_diagonal(self) -> None:
+        self.assertEqual(
+            get_scaled_matrix(get_identity_matrix(3), 3.0),
+            (
+                (3.0, 0.0, 0.0),
+                (0.0, 3.0, 0.0),
+                (0.0, 0.0, 3.0),
+            ),
+        )
+
+    def test_get_scaled_matrix_distributes_over_get_matrix_sum(self) -> None:
+        i = (
+            (1.0, 2.0, 3.0),
+            (4.0, 5.0, 6.0),
+            (7.0, 8.0, 9.0),
+        )
+
+        j = (
+            (0.5, -1.0, 2.0),
+            (3.0, 0.0, -4.0),
+            (1.5, 2.5, -0.5),
+        )
+
+        self.assertEqual(
+            get_scaled_matrix(get_matrix_sum(i, j), 2.0),
+            get_matrix_sum(get_scaled_matrix(i, 2.0), get_scaled_matrix(j, 2.0)),
+        )
+
+    def test_get_scaled_matrix_invalid_size_raises_value_error(self) -> None:
+        matrix = (
+            (1.0, 0.0, 0.0, 0.0),
+            (0.0, 1.0, 0.0, 0.0),
+            (0.0, 0.0, 1.0, 0.0),
+            (0.0, 0.0, 0.0, 1.0),
+        )
+
+        with self.assertRaises(ValueError):
+            get_scaled_matrix(matrix, 2.0)  # type: ignore
+
+    def test_get_scaled_matrix_is_exported_from_package_root(self) -> None:
+        self.assertIs(satelles.get_scaled_matrix, get_scaled_matrix)
+        self.assertIn("get_scaled_matrix", satelles.__all__)
 
 
 # **************************************************************************************
