@@ -700,10 +700,8 @@ class TestGetMatrixTranspose(unittest.TestCase):
 
     def test_get_matrix_transpose_invalid_size_raises_value_error(self) -> None:
         matrix = (
-            (1.0, 0.0, 0.0, 0.0),
-            (0.0, 1.0, 0.0, 0.0),
-            (0.0, 0.0, 1.0, 0.0),
-            (0.0, 0.0, 0.0, 1.0),
+            (1.0, 2.0),
+            (3.0,),
         )
 
         with self.assertRaises(ValueError):
@@ -716,6 +714,90 @@ class TestGetMatrixTranspose(unittest.TestCase):
 
         self.assertIsInstance(get_matrix_transpose(i), Matrix)
         self.assertIsInstance(get_matrix_transpose(j), Matrix)
+
+    def test_get_matrix_transpose_2x3_returns_3x2(self) -> None:
+        matrix = (
+            (1.0, 2.0, 3.0),
+            (4.0, 5.0, 6.0),
+        )
+
+        self.assertEqual(
+            get_matrix_transpose(matrix),
+            (
+                (1.0, 4.0),
+                (2.0, 5.0),
+                (3.0, 6.0),
+            ),
+        )
+
+    def test_get_matrix_transpose_column_returns_row(self) -> None:
+        column = (
+            (1.0,),
+            (2.0,),
+            (3.0,),
+        )
+
+        self.assertEqual(get_matrix_transpose(column), ((1.0, 2.0, 3.0),))
+
+    def test_get_matrix_transpose_1x1_returns_original(self) -> None:
+        self.assertEqual(get_matrix_transpose(((7.0,),)), ((7.0,),))
+
+    def test_get_matrix_transpose_4x4(self) -> None:
+        matrix = (
+            (1.0, 2.0, 3.0, 4.0),
+            (5.0, 6.0, 7.0, 8.0),
+            (9.0, 10.0, 11.0, 12.0),
+            (13.0, 14.0, 15.0, 16.0),
+        )
+
+        self.assertEqual(
+            get_matrix_transpose(matrix),
+            (
+                (1.0, 5.0, 9.0, 13.0),
+                (2.0, 6.0, 10.0, 14.0),
+                (3.0, 7.0, 11.0, 15.0),
+                (4.0, 8.0, 12.0, 16.0),
+            ),
+        )
+
+    def test_get_matrix_transpose_of_transpose_of_non_square_returns_original(
+        self,
+    ) -> None:
+        matrix = (
+            (1.0, 2.0),
+            (3.0, 4.0),
+            (5.0, 6.0),
+            (7.0, 8.0),
+        )
+
+        self.assertEqual(get_matrix_transpose(get_matrix_transpose(matrix)), matrix)
+
+    def test_get_matrix_transpose_swaps_rows_and_columns(self) -> None:
+        matrix = Matrix(tuple(tuple(float(c) for c in range(5)) for _ in range(2)))
+
+        result = get_matrix_transpose(matrix)
+
+        self.assertIsInstance(result, Matrix)
+        self.assertEqual((result.rows, result.columns), (5, 2))
+
+    def test_get_matrix_transpose_of_product_is_reversed_product_of_transposes(
+        self,
+    ) -> None:
+        i = (
+            (1.0, 2.0, 3.0),
+            (4.0, 5.0, 6.0),
+        )
+
+        j = (
+            (1.0, 0.0, 2.0, 1.0),
+            (0.0, 1.0, 1.0, 3.0),
+            (2.0, 1.0, 0.0, 1.0),
+        )
+
+        self.assertEqual(
+            get_matrix_transpose(multiply(i, j)),
+            multiply(get_matrix_transpose(j), get_matrix_transpose(i)),
+        )
 
     def test_get_matrix_transpose_is_exported_from_package_root(self) -> None:
         self.assertIs(satelles.get_matrix_transpose, get_matrix_transpose)

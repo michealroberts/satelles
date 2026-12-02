@@ -223,49 +223,21 @@ def get_identity_matrix(size: int) -> Matrix:
 # **************************************************************************************
 
 
-@overload
-def get_matrix_transpose(matrix: Matrix2x2) -> Matrix2x2: ...
-
-
-@overload
-def get_matrix_transpose(matrix: Matrix3x3) -> Matrix3x3: ...
-
-
-def get_matrix_transpose(
-    matrix: Union[Matrix2x2, Matrix3x3],
-) -> Union[Matrix2x2, Matrix3x3]:
+def get_matrix_transpose(matrix: Matrix[R, C]) -> Matrix[C, R]:
     """
-    Transpose a 2x2 or 3x3 matrix, (swap its rows and columns).
+    Transpose an R x C matrix of any size, (swap its rows and columns).
 
     Args:
-        matrix (Matrix2x2 | Matrix3x3): The matrix to transpose.
+        matrix (Matrix[R, C]): The matrix to transpose, (R rows by C columns).
 
     Returns:
-        Matrix2x2 | Matrix3x3: The transposed matrix, (same size as matrix).
+        Matrix[C, R]: The transposed matrix, (C rows by R columns).
 
     Raises:
-        ValueError: If the matrix is not 2x2 or 3x3.
+        ValueError: If the matrix is not rectangular.
     """
-    if len(matrix) == 2:
-        return Matrix2x2(
-            (
-                (matrix[0][0], matrix[1][0]),
-                (matrix[0][1], matrix[1][1]),
-            )
-        )
-
-    if len(matrix) != 3:
-        raise ValueError(
-            f"Cannot transpose a {len(matrix)}x{len(matrix)} matrix.",
-        )
-
-    return Matrix3x3(
-        (
-            (matrix[0][0], matrix[1][0], matrix[2][0]),
-            (matrix[0][1], matrix[1][1], matrix[2][1]),
-            (matrix[0][2], matrix[1][2], matrix[2][2]),
-        )
-    )
+    # Each column of the matrix becomes a row of its transpose:
+    return Matrix(zip(*Matrix(matrix)))
 
 
 # **************************************************************************************
