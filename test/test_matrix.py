@@ -7,12 +7,13 @@
 
 import unittest
 from math import cos, radians
-from typing import Literal, Tuple
+from typing import Literal
 
 import satelles
 from satelles.matrix import (
     Matrix,
     Matrix2x2,
+    Matrix3x3,
     get_identity_matrix,
     get_matrix_determinant,
     get_matrix_difference,
@@ -70,6 +71,12 @@ class TestGetRotationMatrixX(unittest.TestCase):
             for value, expected_value in zip(row, expected_row):
                 self.assertAlmostEqual(value, expected_value, places=12)
 
+    def test_get_rotation_matrix_x_returns_matrix_3x3(self) -> None:
+        matrix = get_rotation_matrix_x(30.0)
+
+        self.assertIsInstance(matrix, Matrix)
+        self.assertEqual((matrix.rows, matrix.columns), (3, 3))
+
 
 # **************************************************************************************
 
@@ -114,6 +121,12 @@ class TestGetRotationMatrixY(unittest.TestCase):
             for value, expected_value in zip(row, expected_row):
                 self.assertAlmostEqual(value, expected_value, places=12)
 
+    def test_get_rotation_matrix_y_returns_matrix_3x3(self) -> None:
+        matrix = get_rotation_matrix_y(30.0)
+
+        self.assertIsInstance(matrix, Matrix)
+        self.assertEqual((matrix.rows, matrix.columns), (3, 3))
+
 
 # **************************************************************************************
 
@@ -157,6 +170,12 @@ class TestGetRotationMatrixZ(unittest.TestCase):
         for row, expected_row in zip(matrix, expected):
             for value, expected_value in zip(row, expected_row):
                 self.assertAlmostEqual(value, expected_value, places=12)
+
+    def test_get_rotation_matrix_z_returns_matrix_3x3(self) -> None:
+        matrix = get_rotation_matrix_z(30.0)
+
+        self.assertIsInstance(matrix, Matrix)
+        self.assertEqual((matrix.rows, matrix.columns), (3, 3))
 
 
 # **************************************************************************************
@@ -204,6 +223,21 @@ class TestMultiply(unittest.TestCase):
             for value, expected_value in zip(row, expected_row):
                 self.assertAlmostEqual(value, expected_value, places=12)
 
+    def test_multiply_3x3_returns_matrix(self) -> None:
+        result = multiply(get_rotation_matrix_z(90.0), get_rotation_matrix_y(90.0))
+
+        self.assertIsInstance(result, Matrix)
+        self.assertEqual((result.rows, result.columns), (3, 3))
+
+    def test_multiply_plain_tuples_returns_matrix(self) -> None:
+        identity = (
+            (1.0, 0.0, 0.0),
+            (0.0, 1.0, 0.0),
+            (0.0, 0.0, 1.0),
+        )
+
+        self.assertIsInstance(multiply(identity, identity), Matrix)
+
 
 # **************************************************************************************
 
@@ -212,10 +246,7 @@ class TestMatrix2x2(unittest.TestCase):
     def test_matrix_2x2_is_tuple_of_two_float_pairs(self) -> None:
         self.assertEqual(
             Matrix2x2,
-            Tuple[
-                Tuple[float, float],
-                Tuple[float, float],
-            ],
+            Matrix[Literal[2], Literal[2]],
         )
 
     def test_matrix_2x2_is_exported_from_package_root(self) -> None:
@@ -232,6 +263,33 @@ class TestMatrix2x2(unittest.TestCase):
 
         for row in matrix:
             self.assertEqual(len(row), 2)
+
+
+# **************************************************************************************
+
+
+class TestMatrix3x3(unittest.TestCase):
+    def test_matrix_3x3_is_matrix_of_three_rows_and_three_columns(self) -> None:
+        self.assertEqual(
+            Matrix3x3,
+            Matrix[Literal[3], Literal[3]],
+        )
+
+    def test_matrix_3x3_constructs_matrix(self) -> None:
+        matrix = Matrix3x3(
+            (
+                (1.0, 0.0, 0.0),
+                (0.0, 1.0, 0.0),
+                (0.0, 0.0, 1.0),
+            )
+        )
+
+        self.assertIsInstance(matrix, Matrix)
+        self.assertEqual((matrix.rows, matrix.columns), (3, 3))
+
+    def test_matrix_3x3_is_exported_from_package_root(self) -> None:
+        self.assertIs(satelles.Matrix3x3, Matrix3x3)
+        self.assertIn("Matrix3x3", satelles.__all__)
 
 
 # **************************************************************************************
@@ -312,6 +370,14 @@ class TestMultiply2x2(unittest.TestCase):
         with self.assertRaises(ValueError):
             multiply(j, i)  # type: ignore
 
+    def test_multiply_2x2_returns_matrix(self) -> None:
+        i = ((1.0, 2.0), (3.0, 4.0))
+
+        result = multiply(i, i)
+
+        self.assertIsInstance(result, Matrix)
+        self.assertEqual((result.rows, result.columns), (2, 2))
+
 
 # **************************************************************************************
 
@@ -357,6 +423,10 @@ class TestGetIdentityMatrix(unittest.TestCase):
 
         with self.assertRaises(ValueError):
             get_identity_matrix(1)  # type: ignore
+
+    def test_get_identity_matrix_returns_matrix(self) -> None:
+        self.assertIsInstance(get_identity_matrix(2), Matrix)
+        self.assertIsInstance(get_identity_matrix(3), Matrix)
 
     def test_get_identity_matrix_is_exported_from_package_root(self) -> None:
         self.assertIs(satelles.get_identity_matrix, get_identity_matrix)
@@ -460,6 +530,14 @@ class TestGetMatrixTranspose(unittest.TestCase):
 
         with self.assertRaises(ValueError):
             get_matrix_transpose(matrix)  # type: ignore
+
+    def test_get_matrix_transpose_returns_matrix(self) -> None:
+        i = ((1.0, 2.0), (3.0, 4.0))
+
+        j = get_rotation_matrix_z(30.0)
+
+        self.assertIsInstance(get_matrix_transpose(i), Matrix)
+        self.assertIsInstance(get_matrix_transpose(j), Matrix)
 
     def test_get_matrix_transpose_is_exported_from_package_root(self) -> None:
         self.assertIs(satelles.get_matrix_transpose, get_matrix_transpose)
@@ -579,6 +657,14 @@ class TestGetMatrixSum(unittest.TestCase):
 
         with self.assertRaises(ValueError):
             get_matrix_sum(matrix, matrix)  # type: ignore
+
+    def test_get_matrix_sum_returns_matrix(self) -> None:
+        i = ((1.0, 2.0), (3.0, 4.0))
+
+        j = get_rotation_matrix_z(30.0)
+
+        self.assertIsInstance(get_matrix_sum(i, i), Matrix)
+        self.assertIsInstance(get_matrix_sum(j, j), Matrix)
 
     def test_get_matrix_sum_is_exported_from_package_root(self) -> None:
         self.assertIs(satelles.get_matrix_sum, get_matrix_sum)
@@ -735,6 +821,14 @@ class TestGetMatrixDifference(unittest.TestCase):
         with self.assertRaises(ValueError):
             get_matrix_difference(matrix, matrix)  # type: ignore
 
+    def test_get_matrix_difference_returns_matrix(self) -> None:
+        i = ((1.0, 2.0), (3.0, 4.0))
+
+        j = get_rotation_matrix_z(30.0)
+
+        self.assertIsInstance(get_matrix_difference(i, i), Matrix)
+        self.assertIsInstance(get_matrix_difference(j, j), Matrix)
+
     def test_get_matrix_difference_is_exported_from_package_root(self) -> None:
         self.assertIs(satelles.get_matrix_difference, get_matrix_difference)
         self.assertIn("get_matrix_difference", satelles.__all__)
@@ -852,6 +946,14 @@ class TestGetScaledMatrix(unittest.TestCase):
 
         with self.assertRaises(ValueError):
             get_scaled_matrix(matrix, 2.0)  # type: ignore
+
+    def test_get_scaled_matrix_returns_matrix(self) -> None:
+        i = ((1.0, 2.0), (3.0, 4.0))
+
+        j = get_rotation_matrix_z(30.0)
+
+        self.assertIsInstance(get_scaled_matrix(i, 2.0), Matrix)
+        self.assertIsInstance(get_scaled_matrix(j, 2.0), Matrix)
 
     def test_get_scaled_matrix_is_exported_from_package_root(self) -> None:
         self.assertIs(satelles.get_scaled_matrix, get_scaled_matrix)
@@ -1263,6 +1365,14 @@ class TestGetMatrixInverse(unittest.TestCase):
 
         with self.assertRaises(ValueError):
             get_matrix_inverse(matrix)  # type: ignore
+
+    def test_get_matrix_inverse_returns_matrix(self) -> None:
+        i = ((1.0, 2.0), (3.0, 4.0))
+
+        j = get_rotation_matrix_z(30.0)
+
+        self.assertIsInstance(get_matrix_inverse(i), Matrix)
+        self.assertIsInstance(get_matrix_inverse(j), Matrix)
 
     def test_get_matrix_inverse_is_exported_from_package_root(self) -> None:
         self.assertIs(satelles.get_matrix_inverse, get_matrix_inverse)

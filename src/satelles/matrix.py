@@ -67,18 +67,11 @@ class Matrix(Tuple[Tuple[float, ...], ...], Generic[R, C]):
 
 # **************************************************************************************
 
-Matrix2x2 = Tuple[
-    Tuple[float, float],
-    Tuple[float, float],
-]
+Matrix2x2 = Matrix[Literal[2], Literal[2]]
 
 # **************************************************************************************
 
-Matrix3x3 = Tuple[
-    Tuple[float, float, float],
-    Tuple[float, float, float],
-    Tuple[float, float, float],
-]
+Matrix3x3 = Matrix[Literal[3], Literal[3]]
 
 # **************************************************************************************
 
@@ -95,10 +88,12 @@ def get_rotation_matrix_x(angle: float) -> Matrix3x3:
     """
     θ = radians(angle)
 
-    return (
-        (1.0, 0.0, 0.0),
-        (0.0, cos(θ), -sin(θ)),
-        (0.0, sin(θ), cos(θ)),
+    return Matrix3x3(
+        (
+            (1.0, 0.0, 0.0),
+            (0.0, cos(θ), -sin(θ)),
+            (0.0, sin(θ), cos(θ)),
+        )
     )
 
 
@@ -117,10 +112,12 @@ def get_rotation_matrix_y(angle: float) -> Matrix3x3:
     """
     θ = radians(angle)
 
-    return (
-        (cos(θ), 0.0, sin(θ)),
-        (0.0, 1.0, 0.0),
-        (-sin(θ), 0.0, cos(θ)),
+    return Matrix3x3(
+        (
+            (cos(θ), 0.0, sin(θ)),
+            (0.0, 1.0, 0.0),
+            (-sin(θ), 0.0, cos(θ)),
+        )
     )
 
 
@@ -139,10 +136,12 @@ def get_rotation_matrix_z(angle: float) -> Matrix3x3:
     """
     θ = radians(angle)
 
-    return (
-        (cos(θ), -sin(θ), 0.0),
-        (sin(θ), cos(θ), 0.0),
-        (0.0, 0.0, 1.0),
+    return Matrix3x3(
+        (
+            (cos(θ), -sin(θ), 0.0),
+            (sin(θ), cos(θ), 0.0),
+            (0.0, 0.0, 1.0),
+        )
     )
 
 
@@ -175,15 +174,17 @@ def multiply(
         ValueError: If the two matrices are not the same size.
     """
     if len(i) == 2 and len(j) == 2:
-        return (
+        return Matrix2x2(
             (
-                i[0][0] * j[0][0] + i[0][1] * j[1][0],
-                i[0][0] * j[0][1] + i[0][1] * j[1][1],
-            ),
-            (
-                i[1][0] * j[0][0] + i[1][1] * j[1][0],
-                i[1][0] * j[0][1] + i[1][1] * j[1][1],
-            ),
+                (
+                    i[0][0] * j[0][0] + i[0][1] * j[1][0],
+                    i[0][0] * j[0][1] + i[0][1] * j[1][1],
+                ),
+                (
+                    i[1][0] * j[0][0] + i[1][1] * j[1][0],
+                    i[1][0] * j[0][1] + i[1][1] * j[1][1],
+                ),
+            )
         )
 
     if len(i) != 3 or len(j) != 3:
@@ -191,22 +192,24 @@ def multiply(
             f"Cannot multiply a {len(i)}x{len(i)} matrix by a {len(j)}x{len(j)} matrix."
         )
 
-    return (
+    return Matrix3x3(
         (
-            i[0][0] * j[0][0] + i[0][1] * j[1][0] + i[0][2] * j[2][0],
-            i[0][0] * j[0][1] + i[0][1] * j[1][1] + i[0][2] * j[2][1],
-            i[0][0] * j[0][2] + i[0][1] * j[1][2] + i[0][2] * j[2][2],
-        ),
-        (
-            i[1][0] * j[0][0] + i[1][1] * j[1][0] + i[1][2] * j[2][0],
-            i[1][0] * j[0][1] + i[1][1] * j[1][1] + i[1][2] * j[2][1],
-            i[1][0] * j[0][2] + i[1][1] * j[1][2] + i[1][2] * j[2][2],
-        ),
-        (
-            i[2][0] * j[0][0] + i[2][1] * j[1][0] + i[2][2] * j[2][0],
-            i[2][0] * j[0][1] + i[2][1] * j[1][1] + i[2][2] * j[2][1],
-            i[2][0] * j[0][2] + i[2][1] * j[1][2] + i[2][2] * j[2][2],
-        ),
+            (
+                i[0][0] * j[0][0] + i[0][1] * j[1][0] + i[0][2] * j[2][0],
+                i[0][0] * j[0][1] + i[0][1] * j[1][1] + i[0][2] * j[2][1],
+                i[0][0] * j[0][2] + i[0][1] * j[1][2] + i[0][2] * j[2][2],
+            ),
+            (
+                i[1][0] * j[0][0] + i[1][1] * j[1][0] + i[1][2] * j[2][0],
+                i[1][0] * j[0][1] + i[1][1] * j[1][1] + i[1][2] * j[2][1],
+                i[1][0] * j[0][2] + i[1][1] * j[1][2] + i[1][2] * j[2][2],
+            ),
+            (
+                i[2][0] * j[0][0] + i[2][1] * j[1][0] + i[2][2] * j[2][0],
+                i[2][0] * j[0][1] + i[2][1] * j[1][1] + i[2][2] * j[2][1],
+                i[2][0] * j[0][2] + i[2][1] * j[1][2] + i[2][2] * j[2][2],
+            ),
+        )
     )
 
 
@@ -235,16 +238,20 @@ def get_identity_matrix(size: Literal[2, 3]) -> Union[Matrix2x2, Matrix3x3]:
         ValueError: If the size is not 2 or 3.
     """
     if size == 2:
-        return (
-            (1.0, 0.0),
-            (0.0, 1.0),
+        return Matrix2x2(
+            (
+                (1.0, 0.0),
+                (0.0, 1.0),
+            )
         )
 
     if size == 3:
-        return (
-            (1.0, 0.0, 0.0),
-            (0.0, 1.0, 0.0),
-            (0.0, 0.0, 1.0),
+        return Matrix3x3(
+            (
+                (1.0, 0.0, 0.0),
+                (0.0, 1.0, 0.0),
+                (0.0, 0.0, 1.0),
+            )
         )
 
     raise ValueError(f"Cannot create a {size}x{size} identity matrix.")
@@ -277,9 +284,11 @@ def get_matrix_transpose(
         ValueError: If the matrix is not 2x2 or 3x3.
     """
     if len(matrix) == 2:
-        return (
-            (matrix[0][0], matrix[1][0]),
-            (matrix[0][1], matrix[1][1]),
+        return Matrix2x2(
+            (
+                (matrix[0][0], matrix[1][0]),
+                (matrix[0][1], matrix[1][1]),
+            )
         )
 
     if len(matrix) != 3:
@@ -287,10 +296,12 @@ def get_matrix_transpose(
             f"Cannot transpose a {len(matrix)}x{len(matrix)} matrix.",
         )
 
-    return (
-        (matrix[0][0], matrix[1][0], matrix[2][0]),
-        (matrix[0][1], matrix[1][1], matrix[2][1]),
-        (matrix[0][2], matrix[1][2], matrix[2][2]),
+    return Matrix3x3(
+        (
+            (matrix[0][0], matrix[1][0], matrix[2][0]),
+            (matrix[0][1], matrix[1][1], matrix[2][1]),
+            (matrix[0][2], matrix[1][2], matrix[2][2]),
+        )
     )
 
 
@@ -323,9 +334,11 @@ def get_matrix_sum(
         ValueError: If the matrices are not the same size, or not 2x2 or 3x3.
     """
     if len(i) == 2 and len(j) == 2:
-        return (
-            (i[0][0] + j[0][0], i[0][1] + j[0][1]),
-            (i[1][0] + j[1][0], i[1][1] + j[1][1]),
+        return Matrix2x2(
+            (
+                (i[0][0] + j[0][0], i[0][1] + j[0][1]),
+                (i[1][0] + j[1][0], i[1][1] + j[1][1]),
+            )
         )
 
     if len(i) != 3 or len(j) != 3:
@@ -333,10 +346,12 @@ def get_matrix_sum(
             f"Cannot add a {len(i)}x{len(i)} matrix to a {len(j)}x{len(j)} matrix.",
         )
 
-    return (
-        (i[0][0] + j[0][0], i[0][1] + j[0][1], i[0][2] + j[0][2]),
-        (i[1][0] + j[1][0], i[1][1] + j[1][1], i[1][2] + j[1][2]),
-        (i[2][0] + j[2][0], i[2][1] + j[2][1], i[2][2] + j[2][2]),
+    return Matrix3x3(
+        (
+            (i[0][0] + j[0][0], i[0][1] + j[0][1], i[0][2] + j[0][2]),
+            (i[1][0] + j[1][0], i[1][1] + j[1][1], i[1][2] + j[1][2]),
+            (i[2][0] + j[2][0], i[2][1] + j[2][1], i[2][2] + j[2][2]),
+        )
     )
 
 
@@ -369,9 +384,11 @@ def get_matrix_difference(
         ValueError: If the matrices are not the same size, or not 2x2 or 3x3.
     """
     if len(i) == 2 and len(j) == 2:
-        return (
-            (i[0][0] - j[0][0], i[0][1] - j[0][1]),
-            (i[1][0] - j[1][0], i[1][1] - j[1][1]),
+        return Matrix2x2(
+            (
+                (i[0][0] - j[0][0], i[0][1] - j[0][1]),
+                (i[1][0] - j[1][0], i[1][1] - j[1][1]),
+            )
         )
 
     if len(i) != 3 or len(j) != 3:
@@ -379,10 +396,12 @@ def get_matrix_difference(
             f"Cannot subtract a {len(j)}x{len(j)} matrix from a {len(i)}x{len(i)} matrix.",
         )
 
-    return (
-        (i[0][0] - j[0][0], i[0][1] - j[0][1], i[0][2] - j[0][2]),
-        (i[1][0] - j[1][0], i[1][1] - j[1][1], i[1][2] - j[1][2]),
-        (i[2][0] - j[2][0], i[2][1] - j[2][1], i[2][2] - j[2][2]),
+    return Matrix3x3(
+        (
+            (i[0][0] - j[0][0], i[0][1] - j[0][1], i[0][2] - j[0][2]),
+            (i[1][0] - j[1][0], i[1][1] - j[1][1], i[1][2] - j[1][2]),
+            (i[2][0] - j[2][0], i[2][1] - j[2][1], i[2][2] - j[2][2]),
+        )
     )
 
 
@@ -415,9 +434,11 @@ def get_scaled_matrix(
         ValueError: If the matrix is not 2x2 or 3x3.
     """
     if len(matrix) == 2:
-        return (
-            (matrix[0][0] * scale, matrix[0][1] * scale),
-            (matrix[1][0] * scale, matrix[1][1] * scale),
+        return Matrix2x2(
+            (
+                (matrix[0][0] * scale, matrix[0][1] * scale),
+                (matrix[1][0] * scale, matrix[1][1] * scale),
+            )
         )
 
     if len(matrix) != 3:
@@ -425,10 +446,12 @@ def get_scaled_matrix(
             f"Cannot scale a {len(matrix)}x{len(matrix)} matrix.",
         )
 
-    return (
-        (matrix[0][0] * scale, matrix[0][1] * scale, matrix[0][2] * scale),
-        (matrix[1][0] * scale, matrix[1][1] * scale, matrix[1][2] * scale),
-        (matrix[2][0] * scale, matrix[2][1] * scale, matrix[2][2] * scale),
+    return Matrix3x3(
+        (
+            (matrix[0][0] * scale, matrix[0][1] * scale, matrix[0][2] * scale),
+            (matrix[1][0] * scale, matrix[1][1] * scale, matrix[1][2] * scale),
+            (matrix[2][0] * scale, matrix[2][1] * scale, matrix[2][2] * scale),
+        )
     )
 
 
@@ -528,30 +551,34 @@ def get_matrix_inverse(
     if len(matrix) == 2:
         (a, b), (c, d) = matrix
 
-        return (
-            (d / determinant, -b / determinant),
-            (-c / determinant, a / determinant),
+        return Matrix2x2(
+            (
+                (d / determinant, -b / determinant),
+                (-c / determinant, a / determinant),
+            )
         )
 
     (a, b, c), (d, e, f), (g, h, i) = matrix
 
     # The inverse is the transpose of the cofactor matrix divided by the determinant:
-    return (
+    return Matrix3x3(
         (
-            (e * i - f * h) / determinant,
-            (c * h - b * i) / determinant,
-            (b * f - c * e) / determinant,
-        ),
-        (
-            (f * g - d * i) / determinant,
-            (a * i - c * g) / determinant,
-            (c * d - a * f) / determinant,
-        ),
-        (
-            (d * h - e * g) / determinant,
-            (b * g - a * h) / determinant,
-            (a * e - b * d) / determinant,
-        ),
+            (
+                (e * i - f * h) / determinant,
+                (c * h - b * i) / determinant,
+                (b * f - c * e) / determinant,
+            ),
+            (
+                (f * g - d * i) / determinant,
+                (a * i - c * g) / determinant,
+                (c * d - a * f) / determinant,
+            ),
+            (
+                (d * h - e * g) / determinant,
+                (b * g - a * h) / determinant,
+                (a * e - b * d) / determinant,
+            ),
+        )
     )
 
 
