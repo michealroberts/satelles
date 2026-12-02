@@ -2022,10 +2022,8 @@ class TestGetMatrixInverse(unittest.TestCase):
 
     def test_get_matrix_inverse_invalid_size_raises_value_error(self) -> None:
         matrix = (
-            (1.0, 0.0, 0.0, 0.0),
-            (0.0, 1.0, 0.0, 0.0),
-            (0.0, 0.0, 1.0, 0.0),
-            (0.0, 0.0, 0.0, 1.0),
+            (1.0, 2.0, 3.0),
+            (4.0, 5.0, 6.0),
         )
 
         with self.assertRaises(ValueError):
@@ -2038,6 +2036,127 @@ class TestGetMatrixInverse(unittest.TestCase):
 
         self.assertIsInstance(get_matrix_inverse(i), Matrix)
         self.assertIsInstance(get_matrix_inverse(j), Matrix)
+
+    def test_get_matrix_inverse_1x1(self) -> None:
+        self.assertEqual(get_matrix_inverse(((4.0,),)), ((0.25,),))
+
+    def test_get_matrix_inverse_4x4_upper_triangular(self) -> None:
+        matrix = (
+            (1.0, 2.0, 0.0, 0.0),
+            (0.0, 1.0, 0.0, 0.0),
+            (0.0, 0.0, 1.0, 3.0),
+            (0.0, 0.0, 0.0, 1.0),
+        )
+
+        expected = (
+            (1.0, -2.0, 0.0, 0.0),
+            (0.0, 1.0, 0.0, 0.0),
+            (0.0, 0.0, 1.0, -3.0),
+            (0.0, 0.0, 0.0, 1.0),
+        )
+
+        result = get_matrix_inverse(matrix)
+
+        for row, expected_row in zip(result, expected):
+            for value, expected_value in zip(row, expected_row):
+                self.assertAlmostEqual(value, expected_value, places=12)
+
+    def test_get_matrix_inverse_4x4_diagonal_is_reciprocal_diagonal(self) -> None:
+        matrix = (
+            (2.0, 0.0, 0.0, 0.0),
+            (0.0, 4.0, 0.0, 0.0),
+            (0.0, 0.0, 5.0, 0.0),
+            (0.0, 0.0, 0.0, 8.0),
+        )
+
+        expected = (
+            (0.5, 0.0, 0.0, 0.0),
+            (0.0, 0.25, 0.0, 0.0),
+            (0.0, 0.0, 0.2, 0.0),
+            (0.0, 0.0, 0.0, 0.125),
+        )
+
+        result = get_matrix_inverse(matrix)
+
+        for row, expected_row in zip(result, expected):
+            for value, expected_value in zip(row, expected_row):
+                self.assertAlmostEqual(value, expected_value, places=12)
+
+    def test_get_matrix_inverse_4x4_row_swap_is_its_own_inverse(self) -> None:
+        matrix = (
+            (0.0, 1.0, 0.0, 0.0),
+            (1.0, 0.0, 0.0, 0.0),
+            (0.0, 0.0, 1.0, 0.0),
+            (0.0, 0.0, 0.0, 1.0),
+        )
+
+        self.assertEqual(get_matrix_inverse(matrix), matrix)
+
+    def test_get_matrix_inverse_4x4_times_matrix_is_identity(self) -> None:
+        matrix = (
+            (1.0, 0.0, 2.0, -1.0),
+            (3.0, 0.0, 0.0, 5.0),
+            (2.0, 1.0, 4.0, -3.0),
+            (1.0, 0.0, 5.0, 0.0),
+        )
+
+        inverse = get_matrix_inverse(matrix)
+
+        for product in (multiply(matrix, inverse), multiply(inverse, matrix)):
+            for row, expected_row in zip(product, get_identity_matrix(4)):
+                for value, expected_value in zip(row, expected_row):
+                    self.assertAlmostEqual(value, expected_value, places=12)
+
+    def test_get_matrix_inverse_of_inverse_of_4x4_returns_original(self) -> None:
+        matrix = (
+            (1.0, 0.0, 2.0, -1.0),
+            (3.0, 0.0, 0.0, 5.0),
+            (2.0, 1.0, 4.0, -3.0),
+            (1.0, 0.0, 5.0, 0.0),
+        )
+
+        result = get_matrix_inverse(get_matrix_inverse(matrix))
+
+        for row, expected_row in zip(result, matrix):
+            for value, expected_value in zip(row, expected_row):
+                self.assertAlmostEqual(value, expected_value, places=12)
+
+    def test_get_matrix_inverse_of_large_identity_is_identity(self) -> None:
+        for size in (4, 6, 9):
+            self.assertEqual(
+                get_matrix_inverse(get_identity_matrix(size)),
+                get_identity_matrix(size),
+            )
+
+    def test_get_matrix_inverse_4x4_singular_raises_value_error(self) -> None:
+        matrix = (
+            (1.0, 2.0, 3.0, 4.0),
+            (5.0, 6.0, 7.0, 8.0),
+            (6.0, 8.0, 10.0, 12.0),
+            (2.0, 0.0, 1.0, 3.0),
+        )
+
+        with self.assertRaises(ValueError):
+            get_matrix_inverse(matrix)
+
+    def test_get_matrix_inverse_non_square_raises_value_error(self) -> None:
+        matrix = (
+            (1.0, 2.0),
+            (3.0, 4.0),
+            (5.0, 6.0),
+        )
+
+        with self.assertRaises(ValueError):
+            get_matrix_inverse(matrix)
+
+    def test_get_matrix_inverse_ragged_matrix_raises_value_error(self) -> None:
+        matrix = (
+            (1.0, 2.0),
+            (3.0,),
+        )
+
+        with self.assertRaises(ValueError):
+            get_matrix_inverse(matrix)
 
     def test_get_matrix_inverse_is_exported_from_package_root(self) -> None:
         self.assertIs(satelles.get_matrix_inverse, get_matrix_inverse)

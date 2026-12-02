@@ -7,7 +7,7 @@
 
 from math import cos, isclose, radians, sin
 from sys import float_info
-from typing import Generic, Iterable, Literal, Tuple, TypeVar, Union, overload
+from typing import Generic, Iterable, Literal, Tuple, TypeVar, overload
 
 # **************************************************************************************
 
@@ -417,71 +417,111 @@ def get_matrix_determinant(matrix: Matrix[N, N]) -> float:
 # **************************************************************************************
 
 
-@overload
-def get_matrix_inverse(matrix: Matrix2x2) -> Matrix2x2: ...
-
-
-@overload
-def get_matrix_inverse(matrix: Matrix3x3) -> Matrix3x3: ...
-
-
-def get_matrix_inverse(
-    matrix: Union[Matrix2x2, Matrix3x3],
-) -> Union[Matrix2x2, Matrix3x3]:
+def get_matrix_inverse(matrix: Matrix[N, N]) -> Matrix[N, N]:
     """
-    Get the inverse of a 2x2 or 3x3 matrix, (the adjugate divided by the determinant).
+    Get the inverse of a square matrix of any size.
+
+    2x2 and 3x3 matrices use the closed form, (the adjugate divided by the
+    determinant). Other sizes use Gauss-Jordan elimination with partial pivoting on
+    the matrix augmented with the identity.
 
     Args:
-        matrix (Matrix2x2 | Matrix3x3): The matrix to invert.
+        matrix (Matrix[N, N]): The square matrix to invert.
 
     Returns:
-        Matrix2x2 | Matrix3x3: The inverse of the matrix, (same size as matrix).
+        Matrix[N, N]: The inverse of the matrix, (same size as matrix).
 
     Raises:
-        ValueError: If the matrix is not 2x2 or 3x3, or if it is singular.
+        ValueError: If the matrix is not rectangular, if it is not square, or if it
+        is singular.
     """
-    if len(matrix) != 2 and len(matrix) != 3:
+    square = Matrix(matrix)
+
+    if square.rows != square.columns:
         raise ValueError(
-            f"Cannot get the inverse of a {len(matrix)}x{len(matrix)} matrix.",
+            f"Cannot get the inverse of a {square.rows}x{square.columns} matrix.",
         )
 
-    determinant = get_matrix_determinant(Matrix(matrix))
+    if square.rows in (2, 3):
+        determinant = get_matrix_determinant(square)
 
-    if isclose(determinant, 0.0, abs_tol=float_info.epsilon):
-        raise ValueError("Cannot get the inverse of a singular matrix.")
+        if isclose(determinant, 0.0, abs_tol=float_info.epsilon):
+            raise ValueError("Cannot get the inverse of a singular matrix.")
 
-    if len(matrix) == 2:
-        (a, b), (c, d) = matrix
+    if square.rows == 2:
+        (a, b), (c, d) = square
 
-        return Matrix2x2(
+        return Matrix(
             (
                 (d / determinant, -b / determinant),
                 (-c / determinant, a / determinant),
             )
         )
 
-    (a, b, c), (d, e, f), (g, h, i) = matrix
+    if square.rows == 3:
+        (a, b, c), (d, e, f), (g, h, i) = square
 
-    # The inverse is the transpose of the cofactor matrix divided by the determinant:
-    return Matrix3x3(
-        (
+        # The inverse is the transpose of the cofactor matrix divided by the determinant:
+        return Matrix(
             (
-                (e * i - f * h) / determinant,
-                (c * h - b * i) / determinant,
-                (b * f - c * e) / determinant,
-            ),
-            (
-                (f * g - d * i) / determinant,
-                (a * i - c * g) / determinant,
-                (c * d - a * f) / determinant,
-            ),
-            (
-                (d * h - e * g) / determinant,
-                (b * g - a * h) / determinant,
-                (a * e - b * d) / determinant,
-            ),
+                (
+                    (e * i - f * h) / determinant,
+                    (c * h - b * i) / determinant,
+                    (b * f - c * e) / determinant,
+                ),
+                (
+                    (f * g - d * i) / determinant,
+                    (a * i - c * g) / determinant,
+                    (c * d - a * f) / determinant,
+                ),
+                (
+                    (d * h - e * g) / determinant,
+                    (b * g - a * h) / determinant,
+                    (a * e - b * d) / determinant,
+                ),
+            )
         )
+
+    size = square.rows
+
+    # A pivot this close to zero, relative to the size and scale of the matrix, means
+    # the matrix is singular to within floating point precision:
+    tolerance = (
+        size * float_info.epsilon * max(abs(value) for row in square for value in row)
     )
+
+    # Augment the matrix with the identity, e.g., [A | I], then reduce A to I so that
+    # the right-hand half becomes the inverse, e.g., [I | A⁻¹]:
+    rows = [
+        list(row) + [1.0 if column == index else 0.0 for column in range(size)]
+        for index, row in enumerate(square)
+    ]
+
+    for k in range(size):
+        # Partial pivoting: swap up the row with the largest magnitude in column k:
+        pivot = max(range(k, size), key=lambda row: abs(rows[row][k]))
+
+        if abs(rows[pivot][k]) <= tolerance:
+            raise ValueError("Cannot get the inverse of a singular matrix.")
+
+        rows[k], rows[pivot] = rows[pivot], rows[k]
+
+        # Normalise the pivot row so that its pivot element is one:
+        scale = rows[k][k]
+
+        rows[k] = [value / scale for value in rows[k]]
+
+        # Eliminate column k from every other row, (above and below the pivot):
+        for row in range(size):
+            if row != k:
+                factor = rows[row][k]
+
+                rows[row] = [
+                    value - factor * pivot_value
+                    for value, pivot_value in zip(rows[row], rows[k])
+                ]
+
+    return Matrix(row[size:] for row in rows)
 
 
 # **************************************************************************************
