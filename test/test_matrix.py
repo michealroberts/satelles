@@ -1766,14 +1766,106 @@ class TestGetMatrixDeterminant(unittest.TestCase):
 
     def test_get_matrix_determinant_invalid_size_raises_value_error(self) -> None:
         matrix = (
-            (1.0, 0.0, 0.0, 0.0),
-            (0.0, 1.0, 0.0, 0.0),
-            (0.0, 0.0, 1.0, 0.0),
-            (0.0, 0.0, 0.0, 1.0),
+            (1.0, 2.0, 3.0),
+            (4.0, 5.0, 6.0),
         )
 
         with self.assertRaises(ValueError):
             get_matrix_determinant(matrix)  # type: ignore
+
+    def test_get_matrix_determinant_1x1(self) -> None:
+        self.assertEqual(get_matrix_determinant(((-4.0,),)), -4.0)
+
+    def test_get_matrix_determinant_4x4(self) -> None:
+        matrix = (
+            (1.0, 0.0, 2.0, -1.0),
+            (3.0, 0.0, 0.0, 5.0),
+            (2.0, 1.0, 4.0, -3.0),
+            (1.0, 0.0, 5.0, 0.0),
+        )
+
+        self.assertAlmostEqual(get_matrix_determinant(matrix), 30.0, places=12)
+
+    def test_get_matrix_determinant_4x4_upper_triangular_is_product_of_diagonal(
+        self,
+    ) -> None:
+        matrix = (
+            (2.0, 7.0, -1.0, 3.0),
+            (0.0, 3.0, 4.0, -2.0),
+            (0.0, 0.0, 4.0, 6.0),
+            (0.0, 0.0, 0.0, 5.0),
+        )
+
+        self.assertAlmostEqual(get_matrix_determinant(matrix), 120.0, places=12)
+
+    def test_get_matrix_determinant_4x4_row_swap_is_minus_one(self) -> None:
+        matrix = (
+            (0.0, 1.0, 0.0, 0.0),
+            (1.0, 0.0, 0.0, 0.0),
+            (0.0, 0.0, 1.0, 0.0),
+            (0.0, 0.0, 0.0, 1.0),
+        )
+
+        self.assertEqual(get_matrix_determinant(matrix), -1.0)
+
+    def test_get_matrix_determinant_4x4_singular_is_zero(self) -> None:
+        matrix = (
+            (1.0, 2.0, 3.0, 4.0),
+            (5.0, 6.0, 7.0, 8.0),
+            (6.0, 8.0, 10.0, 12.0),
+            (2.0, 0.0, 1.0, 3.0),
+        )
+
+        self.assertAlmostEqual(get_matrix_determinant(matrix), 0.0, places=12)
+
+    def test_get_matrix_determinant_of_scaled_5x5_identity(self) -> None:
+        matrix = get_scaled_matrix(get_identity_matrix(5), 2.0)
+
+        self.assertAlmostEqual(get_matrix_determinant(matrix), 32.0, places=12)
+
+    def test_get_matrix_determinant_of_large_identity_is_one(self) -> None:
+        for size in (4, 6, 9):
+            self.assertEqual(get_matrix_determinant(get_identity_matrix(size)), 1.0)
+
+    def test_get_matrix_determinant_4x4_product_is_product_of_determinants(
+        self,
+    ) -> None:
+        i = (
+            (1.0, 0.0, 2.0, -1.0),
+            (3.0, 0.0, 0.0, 5.0),
+            (2.0, 1.0, 4.0, -3.0),
+            (1.0, 0.0, 5.0, 0.0),
+        )
+
+        j = (
+            (2.0, 7.0, -1.0, 3.0),
+            (0.0, 3.0, 4.0, -2.0),
+            (0.0, 0.0, 4.0, 6.0),
+            (0.0, 0.0, 0.0, 5.0),
+        )
+
+        self.assertAlmostEqual(
+            get_matrix_determinant(multiply(i, j)), 30.0 * 120.0, places=9
+        )
+
+    def test_get_matrix_determinant_non_square_raises_value_error(self) -> None:
+        matrix = (
+            (1.0, 2.0),
+            (3.0, 4.0),
+            (5.0, 6.0),
+        )
+
+        with self.assertRaises(ValueError):
+            get_matrix_determinant(matrix)
+
+    def test_get_matrix_determinant_ragged_matrix_raises_value_error(self) -> None:
+        matrix = (
+            (1.0, 2.0),
+            (3.0,),
+        )
+
+        with self.assertRaises(ValueError):
+            get_matrix_determinant(matrix)
 
     def test_get_matrix_determinant_is_exported_from_package_root(self) -> None:
         self.assertIs(satelles.get_matrix_determinant, get_matrix_determinant)

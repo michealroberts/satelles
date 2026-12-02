@@ -351,31 +351,67 @@ def get_matrix_trace(matrix: Matrix[N, N]) -> float:
 # **************************************************************************************
 
 
-def get_matrix_determinant(matrix: Union[Matrix2x2, Matrix3x3]) -> float:
+def get_matrix_determinant(matrix: Matrix[N, N]) -> float:
     """
-    Get the determinant of a 2x2 or 3x3 matrix.
+    Get the determinant of a square matrix of any size.
+
+    2x2 and 3x3 matrices use the closed-form cofactor expansion. Larger matrices are
+    reduced to upper-triangular form by Gaussian elimination with partial pivoting,
+    (an LU decomposition), whose determinant is the product of its diagonal.
 
     Args:
-        matrix (Matrix2x2 | Matrix3x3): The matrix to get the determinant of.
+        matrix (Matrix[N, N]): The square matrix to get the determinant of.
 
     Returns:
         float: The determinant of the matrix.
 
     Raises:
-        ValueError: If the matrix is not 2x2 or 3x3.
+        ValueError: If the matrix is not rectangular, or if it is not square.
     """
-    if len(matrix) == 2:
-        return matrix[0][0] * matrix[1][1] - matrix[0][1] * matrix[1][0]
+    square = Matrix(matrix)
 
-    if len(matrix) != 3:
+    if square.rows != square.columns:
         raise ValueError(
-            f"Cannot get the determinant of a {len(matrix)}x{len(matrix)} matrix.",
+            f"Cannot get the determinant of a {square.rows}x{square.columns} matrix.",
         )
 
-    (a, b, c), (d, e, f), (g, h, i) = matrix
+    if square.rows == 2:
+        return square[0][0] * square[1][1] - square[0][1] * square[1][0]
 
-    # Expand along the first row by cofactors, e.g., a(ei − fh) − b(di − fg) + c(dh − eg):
-    return a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g)
+    if square.rows == 3:
+        (a, b, c), (d, e, f), (g, h, i) = square
+
+        # Expand along the first row by cofactors, e.g., a(ei − fh) − b(di − fg) + c(dh − eg):
+        return a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g)
+
+    size = square.rows
+
+    rows = [list(row) for row in square]
+
+    determinant = 1.0
+
+    for k in range(size):
+        # Partial pivoting: swap up the row with the largest magnitude in column k:
+        pivot = max(range(k, size), key=lambda row: abs(rows[row][k]))
+
+        if rows[pivot][k] == 0.0:
+            return 0.0
+
+        if pivot != k:
+            rows[k], rows[pivot] = rows[pivot], rows[k]
+            # Each row swap flips the sign of the determinant:
+            determinant = -determinant
+
+        determinant *= rows[k][k]
+
+        # Eliminate the entries below the pivot:
+        for row in range(k + 1, size):
+            factor = rows[row][k] / rows[k][k]
+
+            for column in range(k + 1, size):
+                rows[row][column] -= factor * rows[k][column]
+
+    return determinant
 
 
 # **************************************************************************************
@@ -409,7 +445,7 @@ def get_matrix_inverse(
             f"Cannot get the inverse of a {len(matrix)}x{len(matrix)} matrix.",
         )
 
-    determinant = get_matrix_determinant(matrix)
+    determinant = get_matrix_determinant(Matrix(matrix))
 
     if isclose(determinant, 0.0, abs_tol=float_info.epsilon):
         raise ValueError("Cannot get the inverse of a singular matrix.")
