@@ -5,16 +5,19 @@
 
 # **************************************************************************************
 
-from dataclasses import dataclass
 from math import acos, cos, degrees, isclose, radians, sin, sqrt
 from sys import float_info
-from typing import Literal
+from typing import Generic, Iterable, Literal, Optional, Tuple, TypeVar
 
 from .common import CartesianCoordinate
 
 # **************************************************************************************
 
 TOLERANCE = float_info.epsilon
+
+# **************************************************************************************
+
+N = TypeVar("N", bound=int)
 
 # **************************************************************************************
 
@@ -323,15 +326,88 @@ def reject(
 # **************************************************************************************
 
 
-@dataclass(frozen=True)
-class Vector:
+class Vector(Tuple[float, ...], Generic[N]):
     """
-    A class representing a 3D vector with x, y, z components.
+    An immutable vector of N components, stored as a tuple.
+
+    Create it either from its components, e.g., Vector((1.0, 2.0, 3.0, 4.0)), or, for
+    a 3D vector, from its x, y and z components, e.g., Vector(x=1.0, y=2.0, z=3.0),
+    but not both. The component count is carried as a type parameter, e.g.,
+    Vector[Literal[3]]. As Vector subclasses tuple, it compares equal to a plain tuple
+    with the same components.
+
+    Args:
+        components (Iterable[float] | None): The components of the vector.
+        x (float | None): The x component of a 3D vector.
+        y (float | None): The y component of a 3D vector.
+        z (float | None): The z component of a 3D vector.
+
+    Raises:
+        TypeError: If both components and x, y, z are given, or neither components
+        nor all of x, y and z are given.
+        ValueError: If the vector has no components.
     """
 
-    x: float
-    y: float
-    z: float
+    __slots__ = ()
+
+    def __new__(
+        cls,
+        components: Optional[Iterable[float]] = None,
+        *,
+        x: Optional[float] = None,
+        y: Optional[float] = None,
+        z: Optional[float] = None,
+    ) -> "Vector[N]":
+        if components is not None:
+            if x is not None or y is not None or z is not None:
+                raise TypeError(
+                    "Cannot create a vector from both components and x, y, z."
+                )
+
+            elements = tuple(float(value) for value in components)
+        else:
+            if x is None or y is None or z is None:
+                raise TypeError(
+                    "Cannot create a vector without components or all of x, y and z."
+                )
+
+            elements = (float(x), float(y), float(z))
+
+        if len(elements) == 0:
+            raise ValueError("Cannot create a vector with no components.")
+
+        return super().__new__(cls, elements)
+
+    @property
+    def size(self) -> int:
+        """
+        The number of components in the vector.
+        """
+        return len(self)
+
+    @property
+    def x(self) -> float:
+        """
+        The x component, (the first component) of the vector.
+        """
+        return self[0]
+
+    @property
+    def y(self) -> float:
+        """
+        The y component, (the second component) of the vector.
+        """
+        return self[1]
+
+    @property
+    def z(self) -> float:
+        """
+        The z component, (the third component) of the vector.
+        """
+        return self[2]
+
+    def __repr__(self) -> str:
+        return f"Vector({tuple.__repr__(self)})"
 
     def add(self, delta: "Vector") -> "Vector":
         """
@@ -519,7 +595,9 @@ class Vector:
 
         return Vector(x=rejected["x"], y=rejected["y"], z=rejected["z"])
 
-    def __add__(self, other: "Vector") -> "Vector":
+    def __add__(  # ty: ignore[invalid-method-override]
+        self, other: "Vector"
+    ) -> "Vector":
         return self.add(other)
 
     def __sub__(self, other: "Vector") -> "Vector":
@@ -532,9 +610,9 @@ class Vector:
         Returns:
             Vector: The negated vector.
         """
-        return Vector(-self.x, -self.y, -self.z)
+        return Vector(x=-self.x, y=-self.y, z=-self.z)
 
-    def __mul__(self, scalar: float) -> "Vector":
+    def __mul__(self, scalar: float) -> "Vector":  # ty: ignore[invalid-method-override]
         """
         Scale the vector using the * operator.
 
@@ -549,7 +627,7 @@ class Vector:
 
         return self.dilate(scalar)
 
-    def __rmul__(self, other: float) -> "Vector":
+    def __rmul__(self, other: float) -> "Vector":  # ty: ignore[invalid-method-override]
         """
         Multiply the vector by a scalar using the * operator with reversed operands.
 
