@@ -5,7 +5,8 @@
 
 # **************************************************************************************
 
-from math import cos, radians, sin
+from math import cos, isclose, radians, sin
+from sys import float_info
 from typing import Literal, Tuple, Union, overload
 
 # **************************************************************************************
@@ -430,6 +431,72 @@ def get_matrix_determinant(matrix: Union[Matrix2x2, Matrix3x3]) -> float:
 
     # Expand along the first row by cofactors, e.g., a(ei − fh) − b(di − fg) + c(dh − eg):
     return a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g)
+
+
+# **************************************************************************************
+
+
+@overload
+def get_matrix_inverse(matrix: Matrix2x2) -> Matrix2x2: ...
+
+
+@overload
+def get_matrix_inverse(matrix: Matrix3x3) -> Matrix3x3: ...
+
+
+def get_matrix_inverse(
+    matrix: Union[Matrix2x2, Matrix3x3],
+) -> Union[Matrix2x2, Matrix3x3]:
+    """
+    Get the inverse of a 2x2 or 3x3 matrix, (the adjugate divided by the determinant).
+
+    Args:
+        matrix (Matrix2x2 | Matrix3x3): The matrix to invert.
+
+    Returns:
+        Matrix2x2 | Matrix3x3: The inverse of the matrix, (same size as matrix).
+
+    Raises:
+        ValueError: If the matrix is not 2x2 or 3x3, or if it is singular.
+    """
+    if len(matrix) != 2 and len(matrix) != 3:
+        raise ValueError(
+            f"Cannot get the inverse of a {len(matrix)}x{len(matrix)} matrix.",
+        )
+
+    determinant = get_matrix_determinant(matrix)
+
+    if isclose(determinant, 0.0, abs_tol=float_info.epsilon):
+        raise ValueError("Cannot get the inverse of a singular matrix.")
+
+    if len(matrix) == 2:
+        (a, b), (c, d) = matrix
+
+        return (
+            (d / determinant, -b / determinant),
+            (-c / determinant, a / determinant),
+        )
+
+    (a, b, c), (d, e, f), (g, h, i) = matrix
+
+    # The inverse is the transpose of the cofactor matrix divided by the determinant:
+    return (
+        (
+            (e * i - f * h) / determinant,
+            (c * h - b * i) / determinant,
+            (b * f - c * e) / determinant,
+        ),
+        (
+            (f * g - d * i) / determinant,
+            (a * i - c * g) / determinant,
+            (c * d - a * f) / determinant,
+        ),
+        (
+            (d * h - e * g) / determinant,
+            (b * g - a * h) / determinant,
+            (a * e - b * d) / determinant,
+        ),
+    )
 
 
 # **************************************************************************************
