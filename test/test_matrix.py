@@ -13,6 +13,7 @@ import satelles
 from satelles.matrix import (
     Matrix2x2,
     get_identity_matrix,
+    get_matrix_determinant,
     get_matrix_difference,
     get_matrix_sum,
     get_matrix_trace,
@@ -956,6 +957,150 @@ class TestGetMatrixTrace(unittest.TestCase):
     def test_get_matrix_trace_is_exported_from_package_root(self) -> None:
         self.assertIs(satelles.get_matrix_trace, get_matrix_trace)
         self.assertIn("get_matrix_trace", satelles.__all__)
+
+
+# **************************************************************************************
+
+
+class TestGetMatrixDeterminant(unittest.TestCase):
+    def test_get_matrix_determinant_2x2(self) -> None:
+        matrix: Matrix2x2 = (
+            (1.0, 2.0),
+            (3.0, 4.0),
+        )
+
+        self.assertEqual(get_matrix_determinant(matrix), -2.0)
+
+    def test_get_matrix_determinant_3x3(self) -> None:
+        matrix = (
+            (6.0, 1.0, 1.0),
+            (4.0, -2.0, 5.0),
+            (2.0, 8.0, 7.0),
+        )
+
+        self.assertEqual(get_matrix_determinant(matrix), -306.0)
+
+    def test_get_matrix_determinant_of_singular_matrix_is_zero(self) -> None:
+        matrix_2x2: Matrix2x2 = (
+            (2.0, 4.0),
+            (1.0, 2.0),
+        )
+
+        matrix_3x3 = (
+            (1.0, 2.0, 3.0),
+            (4.0, 5.0, 6.0),
+            (7.0, 8.0, 9.0),
+        )
+
+        self.assertEqual(get_matrix_determinant(matrix_2x2), 0.0)
+        self.assertEqual(get_matrix_determinant(matrix_3x3), 0.0)
+
+    def test_get_matrix_determinant_of_identity_is_one(self) -> None:
+        self.assertEqual(get_matrix_determinant(get_identity_matrix(2)), 1.0)
+        self.assertEqual(get_matrix_determinant(get_identity_matrix(3)), 1.0)
+
+    def test_get_matrix_determinant_of_rotation_is_one(self) -> None:
+        for angle in (0.0, 30.0, 90.0, 135.0, 180.0, -60.0):
+            self.assertAlmostEqual(
+                get_matrix_determinant(get_rotation_matrix_x(angle)), 1.0, places=12
+            )
+            self.assertAlmostEqual(
+                get_matrix_determinant(get_rotation_matrix_y(angle)), 1.0, places=12
+            )
+            self.assertAlmostEqual(
+                get_matrix_determinant(get_rotation_matrix_z(angle)), 1.0, places=12
+            )
+
+    def test_get_matrix_determinant_of_transpose_is_unchanged(self) -> None:
+        matrix = (
+            (6.0, 1.0, 1.0),
+            (4.0, -2.0, 5.0),
+            (2.0, 8.0, 7.0),
+        )
+
+        self.assertEqual(
+            get_matrix_determinant(get_matrix_transpose(matrix)),
+            get_matrix_determinant(matrix),
+        )
+
+    def test_get_matrix_determinant_of_product_is_product_of_determinants(
+        self,
+    ) -> None:
+        i = (
+            (6.0, 1.0, 1.0),
+            (4.0, -2.0, 5.0),
+            (2.0, 8.0, 7.0),
+        )
+
+        j = (
+            (2.0, 0.0, -1.0),
+            (1.0, 3.0, 0.0),
+            (0.0, -2.0, 4.0),
+        )
+
+        self.assertEqual(
+            get_matrix_determinant(multiply(i, j)),
+            get_matrix_determinant(i) * get_matrix_determinant(j),
+        )
+
+    def test_get_matrix_determinant_of_scaled_matrix_scales_by_power_of_size(
+        self,
+    ) -> None:
+        matrix_2x2: Matrix2x2 = (
+            (1.0, 2.0),
+            (3.0, 4.0),
+        )
+
+        matrix_3x3 = (
+            (6.0, 1.0, 1.0),
+            (4.0, -2.0, 5.0),
+            (2.0, 8.0, 7.0),
+        )
+
+        self.assertEqual(
+            get_matrix_determinant(get_scaled_matrix(matrix_2x2, 3.0)),
+            -18.0,
+        )
+
+        self.assertEqual(
+            get_matrix_determinant(get_scaled_matrix(matrix_3x3, 2.0)),
+            -2448.0,
+        )
+
+    def test_get_matrix_determinant_swapping_rows_flips_sign(self) -> None:
+        matrix = (
+            (6.0, 1.0, 1.0),
+            (4.0, -2.0, 5.0),
+            (2.0, 8.0, 7.0),
+        )
+
+        swapped = (
+            (4.0, -2.0, 5.0),
+            (6.0, 1.0, 1.0),
+            (2.0, 8.0, 7.0),
+        )
+
+        self.assertEqual(get_matrix_determinant(swapped), 306.0)
+
+        self.assertEqual(
+            get_matrix_determinant(swapped),
+            -get_matrix_determinant(matrix),
+        )
+
+    def test_get_matrix_determinant_invalid_size_raises_value_error(self) -> None:
+        matrix = (
+            (1.0, 0.0, 0.0, 0.0),
+            (0.0, 1.0, 0.0, 0.0),
+            (0.0, 0.0, 1.0, 0.0),
+            (0.0, 0.0, 0.0, 1.0),
+        )
+
+        with self.assertRaises(ValueError):
+            get_matrix_determinant(matrix)  # type: ignore
+
+    def test_get_matrix_determinant_is_exported_from_package_root(self) -> None:
+        self.assertIs(satelles.get_matrix_determinant, get_matrix_determinant)
+        self.assertIn("get_matrix_determinant", satelles.__all__)
 
 
 # **************************************************************************************
