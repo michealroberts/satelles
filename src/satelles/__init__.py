@@ -87,6 +87,7 @@ from .matrix import (
     get_rotation_matrix_x,
     get_rotation_matrix_y,
     get_rotation_matrix_z,
+    get_scaled_matrix,
     multiply,
 )
 from .mjd import (
@@ -219,6 +220,7 @@ __all__: list[str] = [
     "get_rotation_matrix_x",
     "get_rotation_matrix_y",
     "get_rotation_matrix_z",
+    "get_scaled_matrix",
     "identity_transform_provider",
     "itrf_to_ecef_transform_provider",
     "is_illuminated",
