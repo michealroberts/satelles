@@ -409,60 +409,66 @@ class Vector(Tuple[float, ...], Generic[N]):
     def __repr__(self) -> str:
         return f"Vector({tuple.__repr__(self)})"
 
-    def add(self, delta: "Vector") -> "Vector":
+    def add(self, delta: "Vector[N]") -> "Vector[N]":
         """
-        Add another Vector to this Vector.
+        Add another Vector of the same size to this Vector component-wise.
 
         Args:
-            delta (Vector): The vector to add.
+            delta (Vector[N]): The vector to add.
 
         Returns:
-            Vector: The resulting vector after addition.
-        """
-        return Vector(
-            x=self.x + delta.x,
-            y=self.y + delta.y,
-            z=self.z + delta.z,
-        )
+            Vector[N]: The resulting vector after addition.
 
-    def subtract(self, delta: "Vector") -> "Vector":
+        Raises:
+            ValueError: If the vectors are not the same size.
         """
-        Subtract another Vector from this Vector.
+        if len(delta) != self.size:
+            raise ValueError(
+                f"Cannot add a {len(delta)}-dimensional vector to a "
+                f"{self.size}-dimensional vector."
+            )
+
+        return Vector(a + b for a, b in zip(self, delta))
+
+    def subtract(self, delta: "Vector[N]") -> "Vector[N]":
+        """
+        Subtract another Vector of the same size from this Vector component-wise.
 
         Args:
-            delta (Vector): The vector to subtract.
+            delta (Vector[N]): The vector to subtract.
 
         Returns:
-            Vector: The resulting vector after subtraction.
-        """
-        return Vector(
-            x=self.x - delta.x,
-            y=self.y - delta.y,
-            z=self.z - delta.z,
-        )
+            Vector[N]: The resulting vector after subtraction.
 
-    def dilate(self, scale: float) -> "Vector":
+        Raises:
+            ValueError: If the vectors are not the same size.
         """
-        Scale this Vector by a given scale.
+        if len(delta) != self.size:
+            raise ValueError(
+                f"Cannot subtract a {len(delta)}-dimensional vector from a "
+                f"{self.size}-dimensional vector."
+            )
+
+        return Vector(a - b for a, b in zip(self, delta))
+
+    def dilate(self, scale: float) -> "Vector[N]":
+        """
+        Scale every component of this Vector by a given scale.
 
         Args:
             scale (float): The scaling factor.
 
         Returns:
-            Vector: The scaled vector.
+            Vector[N]: The scaled vector.
         """
-        return Vector(
-            x=self.x * scale,
-            y=self.y * scale,
-            z=self.z * scale,
-        )
+        return Vector(value * scale for value in self)
 
-    def normalise(self) -> "Vector":
+    def normalise(self) -> "Vector[N]":
         """
         Normalise this Vector to a unit vector.
 
         Returns:
-            Vector: The unit vector in the same direction as this vector.
+            Vector[N]: The unit vector in the same direction as this vector.
 
         Raises:
             ValueError: If the vector's magnitude is zero.
@@ -472,145 +478,187 @@ class Vector(Tuple[float, ...], Generic[N]):
         if isclose(r, 0.0, abs_tol=TOLERANCE):
             raise ValueError("Cannot convert a zero-length vector to a unit vector.")
 
-        return Vector(
-            x=self.x / r,
-            y=self.y / r,
-            z=self.z / r,
-        )
+        return Vector(value / r for value in self)
 
     def magnitude(self) -> float:
         """
-        Compute the magnitude (length) of this Vector.
+        Compute the magnitude (Euclidean length) of this Vector.
 
         Returns:
             float: The magnitude of the vector.
         """
-        return sqrt(self.x**2 + self.y**2 + self.z**2)
+        return sqrt(sum(value**2 for value in self))
 
-    def distance(self, other: "Vector") -> float:
+    def distance(self, other: "Vector[N]") -> float:
         """
-        Compute the distance between this Vector and another Vector.
+        Compute the distance between this Vector and another Vector of the same size.
 
         Args:
-            other (Vector): The other vector.
+            other (Vector[N]): The other vector.
 
         Returns:
             float: The distance between the two vectors.
+
+        Raises:
+            ValueError: If the vectors are not the same size.
         """
         return self.subtract(other).magnitude()
 
-    def dot(self, other: "Vector") -> float:
+    def dot(self, other: "Vector[N]") -> float:
         """
-        Compute the dot product of this Vector with another Vector.
+        Compute the dot product of this Vector with another Vector of the same size.
 
         Args:
-            other (Vector): The other vector.
+            other (Vector[N]): The other vector.
 
         Returns:
             float: The dot product of the two vectors.
-        """
-        return self.x * other.x + self.y * other.y + self.z * other.z
 
-    def cross(self, other: "Vector") -> "Vector":
+        Raises:
+            ValueError: If the vectors are not the same size.
         """
-        Compute the cross product of this Vector with another Vector.
+        if len(other) != self.size:
+            raise ValueError(
+                f"Cannot get the dot product of a {self.size}-dimensional vector and "
+                f"a {len(other)}-dimensional vector."
+            )
+
+        return sum(a * b for a, b in zip(self, other))
+
+    def cross(self, other: "Vector[N]") -> "Vector[N]":
+        """
+        Compute the cross product of this 3D Vector with another 3D Vector.
 
         Args:
-            other (Vector): The other vector.
+            other (Vector[N]): The other vector.
 
         Returns:
-            Vector: The cross product of the two vectors.
+            Vector[N]: The cross product of the two vectors.
+
+        Raises:
+            ValueError: If either vector is not 3D.
         """
+        if self.size != 3 or len(other) != 3:
+            raise ValueError(
+                f"Cannot get the cross product of a {self.size}-dimensional vector "
+                f"and a {len(other)}-dimensional vector, (both must be 3D)."
+            )
+
         return Vector(
-            x=self.y * other.z - self.z * other.y,
-            y=self.z * other.x - self.x * other.z,
-            z=self.x * other.y - self.y * other.x,
+            x=self.y * other[2] - self.z * other[1],
+            y=self.z * other[0] - self.x * other[2],
+            z=self.x * other[1] - self.y * other[0],
         )
 
-    def angle(self, other: "Vector") -> float:
+    def angle(self, other: "Vector[N]") -> float:
         """
-        Compute the angle in degrees between this Vector and another Vector.
+        Compute the angle in degrees between this Vector and another Vector of the
+        same size.
 
         Args:
-            other (Vector): The other vector.
+            other (Vector[N]): The other vector.
 
         Returns:
             float: The angle between the two vectors in degrees.
-        """
-        return angle(
-            i=CartesianCoordinate(x=self.x, y=self.y, z=self.z),
-            j=CartesianCoordinate(x=other.x, y=other.y, z=other.z),
-        )
 
-    def rotate(self, angle: float, axis: Literal["x", "y", "z"]) -> "Vector":
+        Raises:
+            ValueError: If the vectors are not the same size, or either is zero-length.
         """
-        Rotate this Vector by a given angle (in degrees) around the specified axis.
+        # Compute the magnitude of each vector:
+        im = self.magnitude()
+
+        jm = Vector(other).magnitude()
+
+        # Check for zero-length vectors to avoid division by zero:
+        if isclose(im, 0.0, abs_tol=TOLERANCE) or isclose(jm, 0.0, abs_tol=TOLERANCE):
+            raise ValueError("Cannot compute the angle with a zero-length vector.")
+
+        # Compute the cosine of the angle using the dot product formula, clamped to
+        # the valid range [-1, 1] to avoid numerical issues:
+        cosine = max(-1.0, min(1.0, self.dot(other) / (im * jm)))
+
+        # Compute the angle in radians and then convert to degrees:
+        return degrees(acos(cosine))
+
+    def rotate(self, angle: float, axis: Literal["x", "y", "z"]) -> "Vector[N]":
+        """
+        Rotate this 3D Vector by a given angle (in degrees) around the specified axis.
 
         Args:
             angle (float): The rotation angle (in degrees).
             axis (Literal['x', 'y', 'z']): The axis to rotate around ('x', 'y', or 'z').
 
         Returns:
-            Vector: The rotated vector.
+            Vector[N]: The rotated vector.
+
+        Raises:
+            ValueError: If the vector is not 3D.
         """
         rotated = rotate(
-            vector=CartesianCoordinate(x=self.x, y=self.y, z=self.z),
+            vector=self.to_cartesian(),
             angle=angle,
             axis=axis,
         )
 
         return Vector(x=rotated["x"], y=rotated["y"], z=rotated["z"])
 
-    def project(self, onto: "Vector") -> "Vector":
+    def project(self, onto: "Vector[N]") -> "Vector[N]":
         """
-        Project this Vector onto another Vector.
+        Project this Vector onto another Vector of the same size.
 
         Args:
-            onto (Vector): The vector to project onto.
+            onto (Vector[N]): The vector to project onto.
 
         Returns:
-            Vector: The projected vector.
-        """
-        projected = project(
-            vector=CartesianCoordinate(x=self.x, y=self.y, z=self.z),
-            onto=CartesianCoordinate(x=onto.x, y=onto.y, z=onto.z),
-        )
+            Vector[N]: The projected vector.
 
-        return Vector(x=projected["x"], y=projected["y"], z=projected["z"])
-
-    def reject(self, base: "Vector") -> "Vector":
+        Raises:
+            ValueError: If the vectors are not the same size, or onto is zero-length.
         """
-        Compute the rejection of this Vector from another Vector.
+        target = Vector(onto)
+
+        # Compute the dot product of 'onto' with itself:
+        oo = target.dot(target)
+
+        # Check for zero-length 'onto' vector to avoid division by zero:
+        if isclose(oo, 0.0, abs_tol=TOLERANCE):
+            raise ValueError("Cannot project onto a zero-length vector.")
+
+        # Scale 'onto' by the projection factor:
+        return target.dilate(self.dot(target) / oo)
+
+    def reject(self, base: "Vector[N]") -> "Vector[N]":
+        """
+        Compute the rejection of this Vector from another Vector of the same size.
 
         Args:
-            base (Vector): The vector to reject from.
+            base (Vector[N]): The vector to reject from.
 
         Returns:
-            Vector: The rejection vector.
-        """
-        rejected = reject(
-            vector=CartesianCoordinate(x=self.x, y=self.y, z=self.z),
-            base=CartesianCoordinate(x=base.x, y=base.y, z=base.z),
-        )
+            Vector[N]: The rejection vector.
 
-        return Vector(x=rejected["x"], y=rejected["y"], z=rejected["z"])
+        Raises:
+            ValueError: If the vectors are not the same size, or base is zero-length.
+        """
+        # Compute the rejection by subtracting the projection from the original vector:
+        return self.subtract(self.project(base))
 
     def __add__(  # ty: ignore[invalid-method-override]
-        self, other: "Vector"
-    ) -> "Vector":
+        self, other: "Vector[N]"
+    ) -> "Vector[N]":
         return self.add(other)
 
-    def __sub__(self, other: "Vector") -> "Vector":
+    def __sub__(self, other: "Vector[N]") -> "Vector[N]":
         return self.subtract(other)
 
-    def __neg__(self) -> "Vector":
+    def __neg__(self) -> "Vector[N]":
         """
         Negate the vector using the unary - operator.
 
         Returns:
-            Vector: The negated vector.
+            Vector[N]: The negated vector.
         """
-        return Vector(x=-self.x, y=-self.y, z=-self.z)
+        return Vector(-value for value in self)
 
     def __mul__(self, scalar: float) -> "Vector":  # ty: ignore[invalid-method-override]
         """
@@ -666,7 +714,16 @@ class Vector(Tuple[float, ...], Generic[N]):
 
         Returns:
             CartesianCoordinate: The CartesianCoordinate representation of the vector.
+
+        Raises:
+            ValueError: If the vector is not 3D.
         """
+        if self.size != 3:
+            raise ValueError(
+                f"Cannot convert a {self.size}-dimensional vector to a "
+                "CartesianCoordinate, (it must be 3D)."
+            )
+
         return CartesianCoordinate(x=self.x, y=self.y, z=self.z)
 
     @staticmethod
