@@ -2269,6 +2269,210 @@ class TestMatrix(unittest.TestCase):
         with self.assertRaises(ValueError):
             Matrix(((),))
 
+    def test_matrix_matmul_returns_product(self) -> None:
+        i = Matrix(
+            (
+                (1.0, 2.0, 3.0),
+                (4.0, 5.0, 6.0),
+            )
+        )
+
+        j = Matrix(
+            (
+                (7.0, 8.0),
+                (9.0, 10.0),
+                (11.0, 12.0),
+            )
+        )
+
+        result = i @ j
+
+        self.assertIsInstance(result, Matrix)
+        self.assertEqual(result, ((58.0, 64.0), (139.0, 154.0)))
+
+    def test_matrix_matmul_mismatched_inner_size_raises_value_error(self) -> None:
+        i = Matrix(((1.0, 2.0, 3.0), (4.0, 5.0, 6.0)))
+
+        with self.assertRaises(ValueError):
+            i @ i
+
+    def test_matrix_add_is_element_wise_not_concatenation(self) -> None:
+        i = Matrix(((1.0, 2.0), (3.0, 4.0)))
+
+        j = Matrix(((10.0, 20.0), (30.0, 40.0)))
+
+        result = i + j
+
+        self.assertIsInstance(result, Matrix)
+        self.assertEqual(result, ((11.0, 22.0), (33.0, 44.0)))
+
+    def test_matrix_add_accepts_plain_tuple(self) -> None:
+        i = Matrix(((1.0, 2.0), (3.0, 4.0)))
+
+        self.assertEqual(i + ((1.0, 1.0), (1.0, 1.0)), ((2.0, 3.0), (4.0, 5.0)))
+
+    def test_matrix_add_mismatched_sizes_raises_value_error(self) -> None:
+        i = Matrix(((1.0, 2.0), (3.0, 4.0)))
+
+        j = Matrix(((1.0, 2.0, 3.0), (4.0, 5.0, 6.0)))
+
+        with self.assertRaises(ValueError):
+            i + j
+
+    def test_matrix_sub_is_element_wise(self) -> None:
+        i = Matrix(((10.0, 20.0), (30.0, 40.0)))
+
+        j = Matrix(((1.0, 2.0), (3.0, 4.0)))
+
+        result = i - j
+
+        self.assertIsInstance(result, Matrix)
+        self.assertEqual(result, ((9.0, 18.0), (27.0, 36.0)))
+
+    def test_matrix_sub_mismatched_sizes_raises_value_error(self) -> None:
+        i = Matrix(((1.0, 2.0), (3.0, 4.0)))
+
+        j = Matrix(((1.0,), (2.0,)))
+
+        with self.assertRaises(ValueError):
+            i - j
+
+    def test_matrix_mul_by_scalar_scales_elements(self) -> None:
+        matrix = Matrix(((1.0, 2.0), (3.0, 4.0)))
+
+        result = matrix * 0.5
+
+        self.assertIsInstance(result, Matrix)
+        self.assertEqual(result, ((0.5, 1.0), (1.5, 2.0)))
+
+    def test_matrix_rmul_by_scalar_scales_elements(self) -> None:
+        matrix = Matrix(((1.0, 2.0), (3.0, 4.0)))
+
+        result = 3.0 * matrix
+
+        self.assertIsInstance(result, Matrix)
+        self.assertEqual(result, ((3.0, 6.0), (9.0, 12.0)))
+
+    def test_matrix_mul_by_int_scales_not_repeats(self) -> None:
+        matrix = Matrix(((1.0, 2.0), (3.0, 4.0)))
+
+        self.assertEqual(matrix * 2, ((2.0, 4.0), (6.0, 8.0)))
+        self.assertEqual(2 * matrix, ((2.0, 4.0), (6.0, 8.0)))
+
+    def test_matrix_mul_by_non_number_raises_type_error(self) -> None:
+        matrix = Matrix(((1.0, 2.0), (3.0, 4.0)))
+
+        with self.assertRaises(TypeError):
+            matrix * "2"  # type: ignore
+
+        with self.assertRaises(TypeError):
+            "2" * matrix  # type: ignore
+
+    def test_matrix_truediv_multiplies_by_inverse(self) -> None:
+        i = Matrix(((1.0, 2.0), (3.0, 4.0)))
+
+        j = Matrix(((2.0, 0.0), (0.0, 4.0)))
+
+        result = i / j
+
+        self.assertIsInstance(result, Matrix)
+        self.assertEqual(result, ((0.5, 0.5), (1.5, 1.0)))
+
+    def test_matrix_truediv_equals_product_with_inverse(self) -> None:
+        i = Matrix(((1.0, 2.0), (3.0, 4.0)))
+
+        j = Matrix(((4.0, 7.0), (2.0, 6.0)))
+
+        self.assertEqual(i / j, multiply(i, get_matrix_inverse(j)))
+
+    def test_matrix_truediv_non_square_dividend(self) -> None:
+        i = Matrix(
+            (
+                (1.0, 2.0, 3.0),
+                (4.0, 5.0, 6.0),
+            )
+        )
+
+        j = Matrix(
+            (
+                (1.0, 0.0, 0.0),
+                (0.0, 2.0, 0.0),
+                (0.0, 0.0, 4.0),
+            )
+        )
+
+        self.assertEqual(i / j, ((1.0, 1.0, 0.75), (4.0, 2.5, 1.5)))
+
+    def test_matrix_truediv_by_itself_is_identity(self) -> None:
+        matrix = Matrix(
+            (
+                (1.0, 0.0, 2.0, -1.0),
+                (3.0, 0.0, 0.0, 5.0),
+                (2.0, 1.0, 4.0, -3.0),
+                (1.0, 0.0, 5.0, 0.0),
+            )
+        )
+
+        result = matrix / matrix
+
+        for row, expected_row in zip(result, get_identity_matrix(4)):
+            for value, expected_value in zip(row, expected_row):
+                self.assertAlmostEqual(value, expected_value, places=12)
+
+    def test_matrix_truediv_by_singular_matrix_raises_value_error(self) -> None:
+        i = Matrix(((1.0, 2.0), (3.0, 4.0)))
+
+        j = Matrix(((2.0, 4.0), (1.0, 2.0)))
+
+        with self.assertRaises(ValueError):
+            i / j
+
+    def test_matrix_truediv_by_non_square_matrix_raises_value_error(self) -> None:
+        i = Matrix(((1.0, 2.0), (3.0, 4.0)))
+
+        j = Matrix(((1.0, 2.0, 3.0), (4.0, 5.0, 6.0)))
+
+        with self.assertRaises(ValueError):
+            i / j
+
+    def test_matrix_truediv_mismatched_sizes_raises_value_error(self) -> None:
+        i = Matrix(((1.0, 2.0), (3.0, 4.0)))
+
+        j = get_identity_matrix(3)
+
+        with self.assertRaises(ValueError):
+            i / j
+
+    def test_matrix_truediv_by_scalar_divides_elements(self) -> None:
+        matrix = Matrix(((1.0, 2.0), (3.0, 4.0)))
+
+        result = matrix / 2.0
+
+        self.assertIsInstance(result, Matrix)
+        self.assertEqual(result, ((0.5, 1.0), (1.5, 2.0)))
+
+    def test_matrix_truediv_by_int_divides_elements(self) -> None:
+        matrix = Matrix(((3.0, 6.0), (9.0, 12.0)))
+
+        self.assertEqual(matrix / 3, ((1.0, 2.0), (3.0, 4.0)))
+
+    def test_matrix_truediv_by_scalar_divides_exactly(self) -> None:
+        matrix = Matrix(((1.0,),))
+
+        self.assertEqual(matrix / 3.0, ((0.3333333333333333,),))
+
+    def test_matrix_truediv_by_zero_raises_zero_division_error(self) -> None:
+        matrix = Matrix(((1.0, 2.0), (3.0, 4.0)))
+
+        with self.assertRaises(ZeroDivisionError):
+            matrix / 0.0
+
+    def test_matrix_truediv_by_non_number_raises_type_error(self) -> None:
+        matrix = Matrix(((1.0, 2.0), (3.0, 4.0)))
+
+        with self.assertRaises(TypeError):
+            matrix / "2"  # type: ignore
+
     def test_matrix_is_exported_from_package_root(self) -> None:
         self.assertIs(satelles.Matrix, Matrix)
         self.assertIn("Matrix", satelles.__all__)
