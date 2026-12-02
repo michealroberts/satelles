@@ -1588,14 +1588,48 @@ class TestGetMatrixTrace(unittest.TestCase):
 
     def test_get_matrix_trace_invalid_size_raises_value_error(self) -> None:
         matrix = (
-            (1.0, 0.0, 0.0, 0.0),
-            (0.0, 1.0, 0.0, 0.0),
-            (0.0, 0.0, 1.0, 0.0),
-            (0.0, 0.0, 0.0, 1.0),
+            (1.0, 2.0, 3.0),
+            (4.0, 5.0, 6.0),
         )
 
         with self.assertRaises(ValueError):
             get_matrix_trace(matrix)  # type: ignore
+
+    def test_get_matrix_trace_4x4(self) -> None:
+        matrix = (
+            (1.0, 2.0, 3.0, 4.0),
+            (5.0, 6.0, 7.0, 8.0),
+            (9.0, 10.0, 11.0, 12.0),
+            (13.0, 14.0, 15.0, 16.0),
+        )
+
+        self.assertEqual(get_matrix_trace(matrix), 34.0)
+
+    def test_get_matrix_trace_1x1(self) -> None:
+        self.assertEqual(get_matrix_trace(((-2.5,),)), -2.5)
+
+    def test_get_matrix_trace_of_large_identity_is_size(self) -> None:
+        for size in (4, 6, 9):
+            self.assertEqual(get_matrix_trace(get_identity_matrix(size)), size)
+
+    def test_get_matrix_trace_non_square_raises_value_error(self) -> None:
+        matrix = (
+            (1.0, 2.0),
+            (3.0, 4.0),
+            (5.0, 6.0),
+        )
+
+        with self.assertRaises(ValueError):
+            get_matrix_trace(matrix)
+
+    def test_get_matrix_trace_ragged_matrix_raises_value_error(self) -> None:
+        matrix = (
+            (1.0, 2.0),
+            (3.0,),
+        )
+
+        with self.assertRaises(ValueError):
+            get_matrix_trace(matrix)
 
     def test_get_matrix_trace_is_exported_from_package_root(self) -> None:
         self.assertIs(satelles.get_matrix_trace, get_matrix_trace)

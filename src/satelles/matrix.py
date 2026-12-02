@@ -325,28 +325,27 @@ def get_scaled_matrix(matrix: Matrix[R, C], scale: float) -> Matrix[R, C]:
 # **************************************************************************************
 
 
-def get_matrix_trace(matrix: Union[Matrix2x2, Matrix3x3]) -> float:
+def get_matrix_trace(matrix: Matrix[N, N]) -> float:
     """
-    Get the trace of a 2x2 or 3x3 matrix, (the sum of its diagonal elements).
+    Get the trace of a square matrix of any size, (the sum of its diagonal elements).
 
     Args:
-        matrix (Matrix2x2 | Matrix3x3): The matrix to get the trace of.
+        matrix (Matrix[N, N]): The square matrix to get the trace of.
 
     Returns:
         float: The sum of the elements on the leading diagonal.
 
     Raises:
-        ValueError: If the matrix is not 2x2 or 3x3.
+        ValueError: If the matrix is not rectangular, or if it is not square.
     """
-    if len(matrix) == 2:
-        return matrix[0][0] + matrix[1][1]
+    square = Matrix(matrix)
 
-    if len(matrix) != 3:
+    if square.rows != square.columns:
         raise ValueError(
-            f"Cannot get the trace of a {len(matrix)}x{len(matrix)} matrix.",
+            f"Cannot get the trace of a {square.rows}x{square.columns} matrix.",
         )
 
-    return matrix[0][0] + matrix[1][1] + matrix[2][2]
+    return sum(square[index][index] for index in range(square.rows))
 
 
 # **************************************************************************************
