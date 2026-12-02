@@ -1174,10 +1174,8 @@ class TestGetMatrixDifference(unittest.TestCase):
 
     def test_get_matrix_difference_invalid_size_raises_value_error(self) -> None:
         matrix = (
-            (1.0, 0.0, 0.0, 0.0),
-            (0.0, 1.0, 0.0, 0.0),
-            (0.0, 0.0, 1.0, 0.0),
-            (0.0, 0.0, 0.0, 1.0),
+            (1.0, 2.0),
+            (3.0,),
         )
 
         with self.assertRaises(ValueError):
@@ -1190,6 +1188,128 @@ class TestGetMatrixDifference(unittest.TestCase):
 
         self.assertIsInstance(get_matrix_difference(i, i), Matrix)
         self.assertIsInstance(get_matrix_difference(j, j), Matrix)
+
+    def test_get_matrix_difference_2x3(self) -> None:
+        i = (
+            (10.0, 20.0, 30.0),
+            (40.0, 50.0, 60.0),
+        )
+
+        j = (
+            (1.0, 2.0, 3.0),
+            (4.0, 5.0, 6.0),
+        )
+
+        self.assertEqual(
+            get_matrix_difference(i, j),
+            (
+                (9.0, 18.0, 27.0),
+                (36.0, 45.0, 54.0),
+            ),
+        )
+
+    def test_get_matrix_difference_4x4(self) -> None:
+        i = (
+            (17.0, 17.0, 17.0, 17.0),
+            (17.0, 17.0, 17.0, 17.0),
+            (17.0, 17.0, 17.0, 17.0),
+            (17.0, 17.0, 17.0, 17.0),
+        )
+
+        j = (
+            (1.0, 2.0, 3.0, 4.0),
+            (5.0, 6.0, 7.0, 8.0),
+            (9.0, 10.0, 11.0, 12.0),
+            (13.0, 14.0, 15.0, 16.0),
+        )
+
+        self.assertEqual(
+            get_matrix_difference(i, j),
+            (
+                (16.0, 15.0, 14.0, 13.0),
+                (12.0, 11.0, 10.0, 9.0),
+                (8.0, 7.0, 6.0, 5.0),
+                (4.0, 3.0, 2.0, 1.0),
+            ),
+        )
+
+    def test_get_matrix_difference_1x1(self) -> None:
+        self.assertEqual(get_matrix_difference(((2.5,),), ((1.0,),)), ((1.5,),))
+
+    def test_get_matrix_difference_of_itself_is_zero_for_non_square(self) -> None:
+        matrix = (
+            (1.0, 2.0),
+            (3.0, 4.0),
+            (5.0, 6.0),
+        )
+
+        self.assertEqual(
+            get_matrix_difference(matrix, matrix),
+            (
+                (0.0, 0.0),
+                (0.0, 0.0),
+                (0.0, 0.0),
+            ),
+        )
+
+    def test_get_matrix_difference_any_size_returns_matrix_of_same_size(self) -> None:
+        matrix = Matrix(tuple(tuple(1.0 for _ in range(6)) for _ in range(5)))
+
+        result = get_matrix_difference(matrix, matrix)
+
+        self.assertIsInstance(result, Matrix)
+        self.assertEqual((result.rows, result.columns), (5, 6))
+
+    def test_get_matrix_difference_mismatched_columns_raises_value_error(
+        self,
+    ) -> None:
+        i = (
+            (1.0, 2.0),
+            (3.0, 4.0),
+        )
+
+        j = (
+            (1.0, 2.0, 3.0),
+            (4.0, 5.0, 6.0),
+        )
+
+        with self.assertRaises(ValueError):
+            get_matrix_difference(i, j)
+
+        with self.assertRaises(ValueError):
+            get_matrix_difference(j, i)
+
+    def test_get_matrix_difference_mismatched_rows_raises_value_error(self) -> None:
+        i = (
+            (1.0, 2.0),
+            (3.0, 4.0),
+        )
+
+        j = (
+            (1.0, 2.0),
+            (3.0, 4.0),
+            (5.0, 6.0),
+        )
+
+        with self.assertRaises(ValueError):
+            get_matrix_difference(i, j)
+
+        with self.assertRaises(ValueError):
+            get_matrix_difference(j, i)
+
+    def test_get_matrix_difference_ragged_matrix_raises_value_error(self) -> None:
+        i = (
+            (1.0, 2.0),
+            (3.0, 4.0),
+        )
+
+        j = (
+            (1.0, 2.0),
+            (3.0,),
+        )
+
+        with self.assertRaises(ValueError):
+            get_matrix_difference(i, j)
 
     def test_get_matrix_difference_is_exported_from_package_root(self) -> None:
         self.assertIs(satelles.get_matrix_difference, get_matrix_difference)
