@@ -305,51 +305,21 @@ def get_matrix_difference(i: Matrix[R, C], j: Matrix[R, C]) -> Matrix[R, C]:
 # **************************************************************************************
 
 
-@overload
-def get_scaled_matrix(matrix: Matrix2x2, scale: float) -> Matrix2x2: ...
-
-
-@overload
-def get_scaled_matrix(matrix: Matrix3x3, scale: float) -> Matrix3x3: ...
-
-
-def get_scaled_matrix(
-    matrix: Union[Matrix2x2, Matrix3x3],
-    scale: float,
-) -> Union[Matrix2x2, Matrix3x3]:
+def get_scaled_matrix(matrix: Matrix[R, C], scale: float) -> Matrix[R, C]:
     """
-    Multiply every element of a 2x2 or 3x3 matrix by a scalar.
+    Multiply every element of an R x C matrix of any size by a scalar.
 
     Args:
-        matrix (Matrix2x2 | Matrix3x3): The matrix to scale.
+        matrix (Matrix[R, C]): The matrix to scale.
         scale (float): The scalar to multiply each element by.
 
     Returns:
-        Matrix2x2 | Matrix3x3: The scaled matrix, (same size as matrix).
+        Matrix[R, C]: The scaled matrix, (same size as matrix).
 
     Raises:
-        ValueError: If the matrix is not 2x2 or 3x3.
+        ValueError: If the matrix is not rectangular.
     """
-    if len(matrix) == 2:
-        return Matrix2x2(
-            (
-                (matrix[0][0] * scale, matrix[0][1] * scale),
-                (matrix[1][0] * scale, matrix[1][1] * scale),
-            )
-        )
-
-    if len(matrix) != 3:
-        raise ValueError(
-            f"Cannot scale a {len(matrix)}x{len(matrix)} matrix.",
-        )
-
-    return Matrix3x3(
-        (
-            (matrix[0][0] * scale, matrix[0][1] * scale, matrix[0][2] * scale),
-            (matrix[1][0] * scale, matrix[1][1] * scale, matrix[1][2] * scale),
-            (matrix[2][0] * scale, matrix[2][1] * scale, matrix[2][2] * scale),
-        )
-    )
+    return Matrix(tuple(value * scale for value in row) for row in Matrix(matrix))
 
 
 # **************************************************************************************

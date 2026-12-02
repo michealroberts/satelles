@@ -1420,10 +1420,8 @@ class TestGetScaledMatrix(unittest.TestCase):
 
     def test_get_scaled_matrix_invalid_size_raises_value_error(self) -> None:
         matrix = (
-            (1.0, 0.0, 0.0, 0.0),
-            (0.0, 1.0, 0.0, 0.0),
-            (0.0, 0.0, 1.0, 0.0),
-            (0.0, 0.0, 0.0, 1.0),
+            (1.0, 2.0),
+            (3.0,),
         )
 
         with self.assertRaises(ValueError):
@@ -1436,6 +1434,65 @@ class TestGetScaledMatrix(unittest.TestCase):
 
         self.assertIsInstance(get_scaled_matrix(i, 2.0), Matrix)
         self.assertIsInstance(get_scaled_matrix(j, 2.0), Matrix)
+
+    def test_get_scaled_matrix_2x3(self) -> None:
+        matrix = (
+            (1.0, 2.0, 3.0),
+            (4.0, 5.0, 6.0),
+        )
+
+        self.assertEqual(
+            get_scaled_matrix(matrix, 3.0),
+            (
+                (3.0, 6.0, 9.0),
+                (12.0, 15.0, 18.0),
+            ),
+        )
+
+    def test_get_scaled_matrix_4x4(self) -> None:
+        matrix = (
+            (1.0, 2.0, 3.0, 4.0),
+            (5.0, 6.0, 7.0, 8.0),
+            (9.0, 10.0, 11.0, 12.0),
+            (13.0, 14.0, 15.0, 16.0),
+        )
+
+        self.assertEqual(
+            get_scaled_matrix(matrix, -0.5),
+            (
+                (-0.5, -1.0, -1.5, -2.0),
+                (-2.5, -3.0, -3.5, -4.0),
+                (-4.5, -5.0, -5.5, -6.0),
+                (-6.5, -7.0, -7.5, -8.0),
+            ),
+        )
+
+    def test_get_scaled_matrix_1x1(self) -> None:
+        self.assertEqual(get_scaled_matrix(((4.0,),), 0.25), ((1.0,),))
+
+    def test_get_scaled_matrix_column(self) -> None:
+        column = (
+            (1.0,),
+            (-2.0,),
+            (3.0,),
+        )
+
+        self.assertEqual(
+            get_scaled_matrix(column, 2.0),
+            (
+                (2.0,),
+                (-4.0,),
+                (6.0,),
+            ),
+        )
+
+    def test_get_scaled_matrix_any_size_returns_matrix_of_same_size(self) -> None:
+        matrix = Matrix(tuple(tuple(1.0 for _ in range(6)) for _ in range(5)))
+
+        result = get_scaled_matrix(matrix, 2.0)
+
+        self.assertIsInstance(result, Matrix)
+        self.assertEqual((result.rows, result.columns), (5, 6))
 
     def test_get_scaled_matrix_is_exported_from_package_root(self) -> None:
         self.assertIs(satelles.get_scaled_matrix, get_scaled_matrix)
