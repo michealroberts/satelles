@@ -909,10 +909,8 @@ class TestGetMatrixSum(unittest.TestCase):
 
     def test_get_matrix_sum_invalid_size_raises_value_error(self) -> None:
         matrix = (
-            (1.0, 0.0, 0.0, 0.0),
-            (0.0, 1.0, 0.0, 0.0),
-            (0.0, 0.0, 1.0, 0.0),
-            (0.0, 0.0, 0.0, 1.0),
+            (1.0, 2.0),
+            (3.0,),
         )
 
         with self.assertRaises(ValueError):
@@ -925,6 +923,110 @@ class TestGetMatrixSum(unittest.TestCase):
 
         self.assertIsInstance(get_matrix_sum(i, i), Matrix)
         self.assertIsInstance(get_matrix_sum(j, j), Matrix)
+
+    def test_get_matrix_sum_2x3(self) -> None:
+        i = (
+            (1.0, 2.0, 3.0),
+            (4.0, 5.0, 6.0),
+        )
+
+        j = (
+            (10.0, 20.0, 30.0),
+            (40.0, 50.0, 60.0),
+        )
+
+        self.assertEqual(
+            get_matrix_sum(i, j),
+            (
+                (11.0, 22.0, 33.0),
+                (44.0, 55.0, 66.0),
+            ),
+        )
+
+    def test_get_matrix_sum_4x4(self) -> None:
+        i = (
+            (1.0, 2.0, 3.0, 4.0),
+            (5.0, 6.0, 7.0, 8.0),
+            (9.0, 10.0, 11.0, 12.0),
+            (13.0, 14.0, 15.0, 16.0),
+        )
+
+        j = (
+            (16.0, 15.0, 14.0, 13.0),
+            (12.0, 11.0, 10.0, 9.0),
+            (8.0, 7.0, 6.0, 5.0),
+            (4.0, 3.0, 2.0, 1.0),
+        )
+
+        self.assertEqual(
+            get_matrix_sum(i, j),
+            (
+                (17.0, 17.0, 17.0, 17.0),
+                (17.0, 17.0, 17.0, 17.0),
+                (17.0, 17.0, 17.0, 17.0),
+                (17.0, 17.0, 17.0, 17.0),
+            ),
+        )
+
+    def test_get_matrix_sum_1x1(self) -> None:
+        self.assertEqual(get_matrix_sum(((2.5,),), ((-1.0,),)), ((1.5,),))
+
+    def test_get_matrix_sum_any_size_returns_matrix_of_same_size(self) -> None:
+        matrix = Matrix(tuple(tuple(1.0 for _ in range(6)) for _ in range(5)))
+
+        result = get_matrix_sum(matrix, matrix)
+
+        self.assertIsInstance(result, Matrix)
+        self.assertEqual((result.rows, result.columns), (5, 6))
+
+    def test_get_matrix_sum_mismatched_columns_raises_value_error(self) -> None:
+        i = (
+            (1.0, 2.0),
+            (3.0, 4.0),
+        )
+
+        j = (
+            (1.0, 2.0, 3.0),
+            (4.0, 5.0, 6.0),
+        )
+
+        with self.assertRaises(ValueError):
+            get_matrix_sum(i, j)
+
+        with self.assertRaises(ValueError):
+            get_matrix_sum(j, i)
+
+    def test_get_matrix_sum_mismatched_rows_raises_value_error(self) -> None:
+        i = (
+            (1.0, 2.0),
+            (3.0, 4.0),
+        )
+
+        j = (
+            (1.0, 2.0),
+            (3.0, 4.0),
+            (5.0, 6.0),
+        )
+
+        with self.assertRaises(ValueError):
+            get_matrix_sum(i, j)
+
+        with self.assertRaises(ValueError):
+            get_matrix_sum(j, i)
+
+    def test_get_matrix_sum_ragged_matrix_raises_value_error(self) -> None:
+        i = (
+            (1.0, 2.0),
+            (3.0, 4.0),
+        )
+
+        j = (
+            (1.0, 2.0),
+            (3.0,),
+        )
+
+        with self.assertRaises(ValueError):
+            get_matrix_sum(i, j)
 
     def test_get_matrix_sum_is_exported_from_package_root(self) -> None:
         self.assertIs(satelles.get_matrix_sum, get_matrix_sum)

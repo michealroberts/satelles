@@ -243,50 +243,31 @@ def get_matrix_transpose(matrix: Matrix[R, C]) -> Matrix[C, R]:
 # **************************************************************************************
 
 
-@overload
-def get_matrix_sum(i: Matrix2x2, j: Matrix2x2) -> Matrix2x2: ...
-
-
-@overload
-def get_matrix_sum(i: Matrix3x3, j: Matrix3x3) -> Matrix3x3: ...
-
-
-def get_matrix_sum(
-    i: Union[Matrix2x2, Matrix3x3],
-    j: Union[Matrix2x2, Matrix3x3],
-) -> Union[Matrix2x2, Matrix3x3]:
+def get_matrix_sum(i: Matrix[R, C], j: Matrix[R, C]) -> Matrix[R, C]:
     """
-    Add two 2x2 or two 3x3 matrices element-wise.
+    Add two R x C matrices of any size element-wise.
 
     Args:
-        i (Matrix2x2 | Matrix3x3): The left-hand matrix.
-        j (Matrix2x2 | Matrix3x3): The right-hand matrix, (same size as i).
+        i (Matrix[R, C]): The left-hand matrix.
+        j (Matrix[R, C]): The right-hand matrix, (same size as i).
 
     Returns:
-        Matrix2x2 | Matrix3x3: The sum of the two matrices, (same size as i).
+        Matrix[R, C]: The sum of the two matrices, (same size as i).
 
     Raises:
-        ValueError: If the matrices are not the same size, or not 2x2 or 3x3.
+        ValueError: If either matrix is not rectangular, or if the matrices are not
+        the same size.
     """
-    if len(i) == 2 and len(j) == 2:
-        return Matrix2x2(
-            (
-                (i[0][0] + j[0][0], i[0][1] + j[0][1]),
-                (i[1][0] + j[1][0], i[1][1] + j[1][1]),
-            )
-        )
+    left, right = Matrix(i), Matrix(j)
 
-    if len(i) != 3 or len(j) != 3:
+    if (left.rows, left.columns) != (right.rows, right.columns):
         raise ValueError(
-            f"Cannot add a {len(i)}x{len(i)} matrix to a {len(j)}x{len(j)} matrix.",
+            f"Cannot add a {left.rows}x{left.columns} matrix to a "
+            f"{right.rows}x{right.columns} matrix."
         )
 
-    return Matrix3x3(
-        (
-            (i[0][0] + j[0][0], i[0][1] + j[0][1], i[0][2] + j[0][2]),
-            (i[1][0] + j[1][0], i[1][1] + j[1][1], i[1][2] + j[1][2]),
-            (i[2][0] + j[2][0], i[2][1] + j[2][1], i[2][2] + j[2][2]),
-        )
+    return Matrix(
+        tuple(a + b for a, b in zip(row_i, row_j)) for row_i, row_j in zip(left, right)
     )
 
 
