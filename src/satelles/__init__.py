@@ -78,6 +78,7 @@ from .light import (
     convert_light_travel_time_to_distance,
 )
 from .matrix import (
+    Matrix,
     Matrix2x2,
     Matrix3x3,
     get_identity_matrix,
@@ -252,6 +253,7 @@ __all__: list[str] = [
     "Hermite3DPositionInterpolator",
     "Hermite3DKinematicInterpolator",
     "HohmannTransferParameters",
+    "Matrix",
     "Matrix2x2",
     "Matrix3x3",
     "Origin",

@@ -7,10 +7,11 @@
 
 import unittest
 from math import cos, radians
-from typing import Tuple
+from typing import Literal, Tuple
 
 import satelles
 from satelles.matrix import (
+    Matrix,
     Matrix2x2,
     get_identity_matrix,
     get_matrix_determinant,
@@ -1266,6 +1267,117 @@ class TestGetMatrixInverse(unittest.TestCase):
     def test_get_matrix_inverse_is_exported_from_package_root(self) -> None:
         self.assertIs(satelles.get_matrix_inverse, get_matrix_inverse)
         self.assertIn("get_matrix_inverse", satelles.__all__)
+
+
+# **************************************************************************************
+
+
+class TestMatrix(unittest.TestCase):
+    def test_matrix_is_a_tuple_of_rows(self) -> None:
+        matrix = Matrix(((1.0, 2.0), (3.0, 4.0)))
+
+        self.assertIsInstance(matrix, tuple)
+        self.assertIsInstance(matrix[0], tuple)
+
+    def test_matrix_equals_equivalent_plain_tuple(self) -> None:
+        matrix = Matrix(((1.0, 2.0), (3.0, 4.0)))
+
+        self.assertEqual(matrix, ((1.0, 2.0), (3.0, 4.0)))
+
+    def test_matrix_rows_and_columns_for_square_matrix(self) -> None:
+        matrix = Matrix(
+            (
+                (1.0, 0.0, 0.0),
+                (0.0, 1.0, 0.0),
+                (0.0, 0.0, 1.0),
+            )
+        )
+
+        self.assertEqual(matrix.rows, 3)
+        self.assertEqual(matrix.columns, 3)
+
+    def test_matrix_rows_and_columns_for_rectangular_matrix(self) -> None:
+        matrix = Matrix(
+            (
+                (1.0, 2.0, 3.0),
+                (4.0, 5.0, 6.0),
+            )
+        )
+
+        self.assertEqual(matrix.rows, 2)
+        self.assertEqual(matrix.columns, 3)
+
+    def test_matrix_rows_and_columns_for_large_matrix(self) -> None:
+        matrix = Matrix(tuple(tuple(0.0 for _ in range(6)) for _ in range(6)))
+
+        self.assertEqual(matrix.rows, 6)
+        self.assertEqual(matrix.columns, 6)
+
+    def test_matrix_supports_indexing_and_unpacking(self) -> None:
+        matrix = Matrix(((1.0, 2.0), (3.0, 4.0)))
+
+        (a, b), (c, d) = matrix
+
+        self.assertEqual(matrix[1][0], 3.0)
+        self.assertEqual((a, b, c, d), (1.0, 2.0, 3.0, 4.0))
+
+    def test_matrix_accepts_any_iterable_of_rows(self) -> None:
+        matrix = Matrix([[1.0, 2.0], [3.0, 4.0]])
+
+        self.assertEqual(matrix, ((1.0, 2.0), (3.0, 4.0)))
+        self.assertIsInstance(matrix[0], tuple)
+
+    def test_matrix_converts_elements_to_float(self) -> None:
+        matrix = Matrix(((1, 2), (3, 4)))
+
+        self.assertIsInstance(matrix[0][0], float)
+
+    def test_matrix_subscripted_generic_constructs_matrix(self) -> None:
+        matrix = Matrix[Literal[2], Literal[3]](
+            (
+                (1.0, 2.0, 3.0),
+                (4.0, 5.0, 6.0),
+            )
+        )
+
+        self.assertIsInstance(matrix, Matrix)
+        self.assertEqual(matrix.rows, 2)
+        self.assertEqual(matrix.columns, 3)
+
+    def test_matrix_is_immutable(self) -> None:
+        matrix = Matrix(((1.0, 2.0), (3.0, 4.0)))
+
+        with self.assertRaises(TypeError):
+            matrix[0] = (5.0, 6.0)  # type: ignore
+
+        with self.assertRaises(AttributeError):
+            matrix.extra = 1.0  # type: ignore
+
+    def test_matrix_is_hashable(self) -> None:
+        matrix = Matrix(((1.0, 2.0), (3.0, 4.0)))
+
+        self.assertEqual(hash(matrix), hash(((1.0, 2.0), (3.0, 4.0))))
+
+    def test_matrix_repr(self) -> None:
+        matrix = Matrix(((1.0, 2.0), (3.0, 4.0)))
+
+        self.assertEqual(repr(matrix), "Matrix(((1.0, 2.0), (3.0, 4.0)))")
+
+    def test_matrix_ragged_rows_raises_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            Matrix(((1.0, 2.0), (3.0,)))
+
+    def test_matrix_no_rows_raises_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            Matrix(())
+
+    def test_matrix_empty_row_raises_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            Matrix(((),))
+
+    def test_matrix_is_exported_from_package_root(self) -> None:
+        self.assertIs(satelles.Matrix, Matrix)
+        self.assertIn("Matrix", satelles.__all__)
 
 
 # **************************************************************************************

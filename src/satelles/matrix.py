@@ -7,7 +7,63 @@
 
 from math import cos, isclose, radians, sin
 from sys import float_info
-from typing import Literal, Tuple, Union, overload
+from typing import Generic, Iterable, Literal, Tuple, TypeVar, Union, overload
+
+# **************************************************************************************
+
+R = TypeVar("R", bound=int)
+
+C = TypeVar("C", bound=int)
+
+# **************************************************************************************
+
+
+class Matrix(Tuple[Tuple[float, ...], ...], Generic[R, C]):
+    """
+    An immutable, rectangular matrix of R rows by C columns, stored as a tuple of rows.
+
+    The row and column counts are carried as type parameters, e.g., Matrix[Literal[2],
+    Literal[3]] for a 2x3 matrix, so that a type checker can match shapes. As Matrix
+    subclasses tuple, it compares equal to a plain tuple of tuples with the same
+    elements.
+
+    Args:
+        rows (Iterable[Iterable[float]]): The rows of the matrix, each of equal length.
+
+    Raises:
+        ValueError: If the matrix has no rows or columns, or if its rows differ in length.
+    """
+
+    __slots__ = ()
+
+    def __new__(cls, rows: Iterable[Iterable[float]]) -> "Matrix[R, C]":
+        elements = tuple(tuple(float(value) for value in row) for row in rows)
+
+        if len(elements) == 0 or len(elements[0]) == 0:
+            raise ValueError("Cannot create a matrix with no rows or columns.")
+
+        if any(len(row) != len(elements[0]) for row in elements):
+            raise ValueError("Cannot create a matrix from rows of unequal length.")
+
+        return super().__new__(cls, elements)
+
+    @property
+    def rows(self) -> int:
+        """
+        The number of rows in the matrix.
+        """
+        return len(self)
+
+    @property
+    def columns(self) -> int:
+        """
+        The number of columns in the matrix.
+        """
+        return len(self[0])
+
+    def __repr__(self) -> str:
+        return f"Matrix({tuple.__repr__(self)})"
+
 
 # **************************************************************************************
 
