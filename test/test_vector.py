@@ -7,9 +7,12 @@
 
 import math
 import unittest
+from typing import Literal
 
+import satelles
 from satelles import (
     CartesianCoordinate,
+    Vector,
     add,
     angle,
     cross,
@@ -603,6 +606,138 @@ class TestRejectFunction(unittest.TestCase):
         base = CartesianCoordinate(x=0.0, y=0.0, z=0.0)
         with self.assertRaises(ValueError):
             reject(vector, base)
+
+
+# **************************************************************************************
+
+
+class TestVector(unittest.TestCase):
+    def test_vector_from_components_of_any_size(self) -> None:
+        vector = Vector((1.0, 2.0, 3.0, 4.0))
+
+        self.assertEqual(vector, (1.0, 2.0, 3.0, 4.0))
+        self.assertEqual(vector.size, 4)
+
+    def test_vector_from_x_y_z(self) -> None:
+        vector = Vector(x=1.0, y=2.0, z=3.0)
+
+        self.assertEqual(vector, (1.0, 2.0, 3.0))
+        self.assertEqual(vector.size, 3)
+
+    def test_vector_from_components_equals_vector_from_x_y_z(self) -> None:
+        self.assertEqual(Vector((1.0, 2.0, 3.0)), Vector(x=1.0, y=2.0, z=3.0))
+
+    def test_vector_is_a_tuple(self) -> None:
+        self.assertIsInstance(Vector((1.0, 2.0)), tuple)
+
+    def test_vector_size(self) -> None:
+        self.assertEqual(Vector((1.0,)).size, 1)
+        self.assertEqual(Vector((1.0, 2.0)).size, 2)
+        self.assertEqual(Vector(tuple(float(i) for i in range(6))).size, 6)
+
+    def test_vector_x_y_z_properties(self) -> None:
+        vector = Vector((1.0, 2.0, 3.0))
+
+        self.assertEqual((vector.x, vector.y, vector.z), (1.0, 2.0, 3.0))
+
+    def test_vector_accepts_any_iterable_of_components(self) -> None:
+        self.assertEqual(Vector([1.0, 2.0, 3.0]), (1.0, 2.0, 3.0))
+
+    def test_vector_converts_components_to_float(self) -> None:
+        vector = Vector((1, 2, 3))
+
+        self.assertIsInstance(vector[0], float)
+
+        vector = Vector(x=1, y=2, z=3)
+
+        self.assertIsInstance(vector.z, float)
+
+    def test_vector_subscripted_generic_constructs_vector(self) -> None:
+        vector = Vector[Literal[4]]((1.0, 2.0, 3.0, 4.0))
+
+        self.assertIsInstance(vector, Vector)
+        self.assertEqual(vector.size, 4)
+
+    def test_vector_components_and_x_y_z_raises_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            Vector((1.0, 2.0, 3.0), x=1.0, y=2.0, z=3.0)
+
+        with self.assertRaises(TypeError):
+            Vector((1.0, 2.0, 3.0), z=3.0)
+
+    def test_vector_partial_x_y_z_raises_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            Vector(x=1.0, y=2.0)  # type: ignore
+
+    def test_vector_no_arguments_raises_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            Vector()  # type: ignore
+
+    def test_vector_positional_x_y_z_raises_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            Vector(1.0, 2.0, 3.0)  # type: ignore
+
+    def test_vector_no_components_raises_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            Vector(())
+
+    def test_vector_is_immutable(self) -> None:
+        vector = Vector((1.0, 2.0, 3.0))
+
+        with self.assertRaises(TypeError):
+            vector[0] = 5.0  # type: ignore
+
+        with self.assertRaises(AttributeError):
+            vector.w = 1.0  # type: ignore
+
+    def test_vector_is_hashable(self) -> None:
+        self.assertEqual(hash(Vector((1.0, 2.0, 3.0))), hash((1.0, 2.0, 3.0)))
+
+    def test_vector_repr(self) -> None:
+        self.assertEqual(repr(Vector((1.0, 2.0, 3.0))), "Vector((1.0, 2.0, 3.0))")
+
+    def test_vector_add_returns_vector(self) -> None:
+        result = Vector(x=1.0, y=2.0, z=3.0) + Vector(x=4.0, y=5.0, z=6.0)
+
+        self.assertIsInstance(result, Vector)
+        self.assertEqual(result, (5.0, 7.0, 9.0))
+
+    def test_vector_sub_returns_vector(self) -> None:
+        result = Vector(x=4.0, y=5.0, z=6.0) - Vector(x=1.0, y=2.0, z=3.0)
+
+        self.assertIsInstance(result, Vector)
+        self.assertEqual(result, (3.0, 3.0, 3.0))
+
+    def test_vector_neg_returns_vector(self) -> None:
+        result = -Vector(x=1.0, y=-2.0, z=3.0)
+
+        self.assertIsInstance(result, Vector)
+        self.assertEqual(result, (-1.0, 2.0, -3.0))
+
+    def test_vector_mul_by_scalar_scales_not_repeats(self) -> None:
+        vector = Vector(x=1.0, y=2.0, z=3.0)
+
+        self.assertEqual(vector * 2, (2.0, 4.0, 6.0))
+        self.assertEqual(2 * vector, (2.0, 4.0, 6.0))
+
+    def test_vector_truediv_by_scalar(self) -> None:
+        self.assertEqual(Vector(x=2.0, y=4.0, z=6.0) / 2.0, (1.0, 2.0, 3.0))
+
+    def test_vector_cross_returns_vector(self) -> None:
+        result = Vector(x=1.0, y=0.0, z=0.0).cross(Vector(x=0.0, y=1.0, z=0.0))
+
+        self.assertIsInstance(result, Vector)
+        self.assertEqual(result, (0.0, 0.0, 1.0))
+
+    def test_vector_to_and_from_cartesian(self) -> None:
+        vector = Vector.from_cartesian(CartesianCoordinate(x=1.0, y=2.0, z=3.0))
+
+        self.assertIsInstance(vector, Vector)
+        self.assertEqual(vector.to_cartesian(), {"x": 1.0, "y": 2.0, "z": 3.0})
+
+    def test_vector_is_exported_from_package_root(self) -> None:
+        self.assertIs(satelles.Vector, Vector)
+        self.assertIn("Vector", satelles.__all__)
 
 
 # **************************************************************************************
