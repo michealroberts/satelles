@@ -568,14 +568,43 @@ class TestGetIdentityMatrix(unittest.TestCase):
 
     def test_get_identity_matrix_invalid_size_raises_value_error(self) -> None:
         with self.assertRaises(ValueError):
-            get_identity_matrix(4)  # type: ignore
+            get_identity_matrix(0)  # type: ignore
 
         with self.assertRaises(ValueError):
-            get_identity_matrix(1)  # type: ignore
+            get_identity_matrix(-1)  # type: ignore
 
     def test_get_identity_matrix_returns_matrix(self) -> None:
         self.assertIsInstance(get_identity_matrix(2), Matrix)
         self.assertIsInstance(get_identity_matrix(3), Matrix)
+
+    def test_get_identity_matrix_1x1(self) -> None:
+        self.assertEqual(get_identity_matrix(1), ((1.0,),))
+
+    def test_get_identity_matrix_4x4(self) -> None:
+        self.assertEqual(
+            get_identity_matrix(4),
+            (
+                (1.0, 0.0, 0.0, 0.0),
+                (0.0, 1.0, 0.0, 0.0),
+                (0.0, 0.0, 1.0, 0.0),
+                (0.0, 0.0, 0.0, 1.0),
+            ),
+        )
+
+    def test_get_identity_matrix_6x6_is_multiplicative_identity(self) -> None:
+        matrix = tuple(
+            tuple(float(6 * row + column) for column in range(6)) for row in range(6)
+        )
+
+        self.assertEqual(multiply(get_identity_matrix(6), matrix), matrix)
+        self.assertEqual(multiply(matrix, get_identity_matrix(6)), matrix)
+
+    def test_get_identity_matrix_any_size_returns_square_matrix(self) -> None:
+        for size in (1, 4, 6, 9):
+            matrix = get_identity_matrix(size)
+
+            self.assertIsInstance(matrix, Matrix)
+            self.assertEqual((matrix.rows, matrix.columns), (size, size))
 
     def test_get_identity_matrix_is_exported_from_package_root(self) -> None:
         self.assertIs(satelles.get_identity_matrix, get_identity_matrix)
