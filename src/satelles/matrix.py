@@ -376,3 +376,30 @@ def get_scaled_matrix(
 
 
 # **************************************************************************************
+
+
+def get_matrix_trace(matrix: Union[Matrix2x2, Matrix3x3]) -> float:
+    """
+    Get the trace of a 2x2 or 3x3 matrix, (the sum of its diagonal elements).
+
+    Args:
+        matrix (Matrix2x2 | Matrix3x3): The matrix to get the trace of.
+
+    Returns:
+        float: The sum of the elements on the leading diagonal.
+
+    Raises:
+        ValueError: If the matrix is not 2x2 or 3x3.
+    """
+    if len(matrix) == 2:
+        return matrix[0][0] + matrix[1][1]
+
+    if len(matrix) != 3:
+        raise ValueError(
+            f"Cannot get the trace of a {len(matrix)}x{len(matrix)} matrix.",
+        )
+
+    return matrix[0][0] + matrix[1][1] + matrix[2][2]
+
+
+# **************************************************************************************

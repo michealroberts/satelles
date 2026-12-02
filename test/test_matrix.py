@@ -6,6 +6,7 @@
 # **************************************************************************************
 
 import unittest
+from math import cos, radians
 from typing import Tuple
 
 import satelles
@@ -14,6 +15,7 @@ from satelles.matrix import (
     get_identity_matrix,
     get_matrix_difference,
     get_matrix_sum,
+    get_matrix_trace,
     get_matrix_transpose,
     get_rotation_matrix_x,
     get_rotation_matrix_y,
@@ -851,6 +853,109 @@ class TestGetScaledMatrix(unittest.TestCase):
     def test_get_scaled_matrix_is_exported_from_package_root(self) -> None:
         self.assertIs(satelles.get_scaled_matrix, get_scaled_matrix)
         self.assertIn("get_scaled_matrix", satelles.__all__)
+
+
+# **************************************************************************************
+
+
+class TestGetMatrixTrace(unittest.TestCase):
+    def test_get_matrix_trace_2x2(self) -> None:
+        matrix: Matrix2x2 = (
+            (1.0, 2.0),
+            (3.0, 4.0),
+        )
+
+        self.assertEqual(get_matrix_trace(matrix), 5.0)
+
+    def test_get_matrix_trace_3x3(self) -> None:
+        matrix = (
+            (1.0, 2.0, 3.0),
+            (4.0, 5.0, 6.0),
+            (7.0, 8.0, 9.0),
+        )
+
+        self.assertEqual(get_matrix_trace(matrix), 15.0)
+
+    def test_get_matrix_trace_of_identity_is_size(self) -> None:
+        self.assertEqual(get_matrix_trace(get_identity_matrix(2)), 2.0)
+        self.assertEqual(get_matrix_trace(get_identity_matrix(3)), 3.0)
+
+    def test_get_matrix_trace_of_rotation_is_one_plus_two_cos_angle(self) -> None:
+        for angle in (0.0, 30.0, 90.0, 135.0, 180.0, -60.0):
+            expected = 1.0 + 2.0 * cos(radians(angle))
+
+            self.assertAlmostEqual(
+                get_matrix_trace(get_rotation_matrix_x(angle)), expected, places=12
+            )
+            self.assertAlmostEqual(
+                get_matrix_trace(get_rotation_matrix_y(angle)), expected, places=12
+            )
+            self.assertAlmostEqual(
+                get_matrix_trace(get_rotation_matrix_z(angle)), expected, places=12
+            )
+
+    def test_get_matrix_trace_of_transpose_is_unchanged(self) -> None:
+        matrix = (
+            (1.0, 2.0, 3.0),
+            (4.0, 5.0, 6.0),
+            (7.0, 8.0, 9.0),
+        )
+
+        self.assertEqual(
+            get_matrix_trace(get_matrix_transpose(matrix)),
+            get_matrix_trace(matrix),
+        )
+
+    def test_get_matrix_trace_of_sum_is_sum_of_traces(self) -> None:
+        i = (
+            (1.0, 2.0, 3.0),
+            (4.0, 5.0, 6.0),
+            (7.0, 8.0, 9.0),
+        )
+
+        j = (
+            (0.5, -1.0, 2.0),
+            (3.0, 0.0, -4.0),
+            (1.5, 2.5, -0.5),
+        )
+
+        self.assertEqual(
+            get_matrix_trace(get_matrix_sum(i, j)),
+            get_matrix_trace(i) + get_matrix_trace(j),
+        )
+
+    def test_get_matrix_trace_of_product_is_order_independent(self) -> None:
+        i = (
+            (1.0, 2.0, 3.0),
+            (4.0, 5.0, 6.0),
+            (7.0, 8.0, 9.0),
+        )
+
+        j = (
+            (2.0, 0.0, -1.0),
+            (1.0, 3.0, 0.0),
+            (0.0, -2.0, 4.0),
+        )
+
+        self.assertEqual(
+            get_matrix_trace(multiply(i, j)),
+            get_matrix_trace(multiply(j, i)),
+        )
+
+    def test_get_matrix_trace_invalid_size_raises_value_error(self) -> None:
+        matrix = (
+            (1.0, 0.0, 0.0, 0.0),
+            (0.0, 1.0, 0.0, 0.0),
+            (0.0, 0.0, 1.0, 0.0),
+            (0.0, 0.0, 0.0, 1.0),
+        )
+
+        with self.assertRaises(ValueError):
+            get_matrix_trace(matrix)  # type: ignore
+
+    def test_get_matrix_trace_is_exported_from_package_root(self) -> None:
+        self.assertIs(satelles.get_matrix_trace, get_matrix_trace)
+        self.assertIn("get_matrix_trace", satelles.__all__)
 
 
 # **************************************************************************************
