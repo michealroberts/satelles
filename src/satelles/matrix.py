@@ -17,6 +17,8 @@ C = TypeVar("C", bound=int)
 
 K = TypeVar("K", bound=int)
 
+N = TypeVar("N", bound=int)
+
 # **************************************************************************************
 
 
@@ -191,37 +193,31 @@ def get_identity_matrix(size: Literal[2]) -> Matrix2x2: ...
 def get_identity_matrix(size: Literal[3]) -> Matrix3x3: ...
 
 
-def get_identity_matrix(size: Literal[2, 3]) -> Union[Matrix2x2, Matrix3x3]:
+@overload
+def get_identity_matrix(size: N) -> Matrix[N, N]: ...
+
+
+def get_identity_matrix(size: int) -> Matrix:
     """
-    Create a 2x2 or 3x3 identity matrix.
+    Create an identity matrix of any size, (ones on the leading diagonal, zeros
+    elsewhere).
 
     Args:
-        size (Literal[2, 3]): The number of rows (and columns) of the matrix.
+        size (int): The number of rows (and columns) of the matrix, (at least 1).
 
     Returns:
-        Matrix2x2 | Matrix3x3: The identity matrix of the requested size.
+        Matrix[N, N]: The identity matrix of the requested size.
 
     Raises:
-        ValueError: If the size is not 2 or 3.
+        ValueError: If the size is less than 1.
     """
-    if size == 2:
-        return Matrix2x2(
-            (
-                (1.0, 0.0),
-                (0.0, 1.0),
-            )
-        )
+    if size < 1:
+        raise ValueError(f"Cannot create a {size}x{size} identity matrix.")
 
-    if size == 3:
-        return Matrix3x3(
-            (
-                (1.0, 0.0, 0.0),
-                (0.0, 1.0, 0.0),
-                (0.0, 0.0, 1.0),
-            )
-        )
-
-    raise ValueError(f"Cannot create a {size}x{size} identity matrix.")
+    return Matrix(
+        tuple(1.0 if row == column else 0.0 for column in range(size))
+        for row in range(size)
+    )
 
 
 # **************************************************************************************
