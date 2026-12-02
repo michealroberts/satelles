@@ -12,6 +12,7 @@ import satelles
 from satelles.matrix import (
     Matrix2x2,
     get_identity_matrix,
+    get_matrix_difference,
     get_matrix_sum,
     get_matrix_transpose,
     get_rotation_matrix_x,
@@ -576,6 +577,161 @@ class TestGetMatrixSum(unittest.TestCase):
     def test_get_matrix_sum_is_exported_from_package_root(self) -> None:
         self.assertIs(satelles.get_matrix_sum, get_matrix_sum)
         self.assertIn("get_matrix_sum", satelles.__all__)
+
+
+# **************************************************************************************
+
+
+class TestGetMatrixDifference(unittest.TestCase):
+    def test_get_matrix_difference_2x2(self) -> None:
+        i: Matrix2x2 = (
+            (5.0, 6.0),
+            (7.0, 8.0),
+        )
+
+        j: Matrix2x2 = (
+            (1.0, 2.0),
+            (3.0, 4.0),
+        )
+
+        self.assertEqual(
+            get_matrix_difference(i, j),
+            (
+                (4.0, 4.0),
+                (4.0, 4.0),
+            ),
+        )
+
+    def test_get_matrix_difference_3x3(self) -> None:
+        i = (
+            (1.0, 2.0, 3.0),
+            (4.0, 5.0, 6.0),
+            (7.0, 8.0, 9.0),
+        )
+
+        j = (
+            (9.0, 8.0, 7.0),
+            (6.0, 5.0, 4.0),
+            (3.0, 2.0, 1.0),
+        )
+
+        self.assertEqual(
+            get_matrix_difference(i, j),
+            (
+                (-8.0, -6.0, -4.0),
+                (-2.0, 0.0, 2.0),
+                (4.0, 6.0, 8.0),
+            ),
+        )
+
+    def test_get_matrix_difference_with_itself_returns_zero(self) -> None:
+        matrix_2x2: Matrix2x2 = (
+            (1.0, 2.0),
+            (3.0, 4.0),
+        )
+
+        matrix_3x3 = get_rotation_matrix_z(30.0)
+
+        self.assertEqual(
+            get_matrix_difference(matrix_2x2, matrix_2x2),
+            (
+                (0.0, 0.0),
+                (0.0, 0.0),
+            ),
+        )
+
+        self.assertEqual(
+            get_matrix_difference(matrix_3x3, matrix_3x3),
+            (
+                (0.0, 0.0, 0.0),
+                (0.0, 0.0, 0.0),
+                (0.0, 0.0, 0.0),
+            ),
+        )
+
+    def test_get_matrix_difference_with_zero_returns_original(self) -> None:
+        zero_2x2: Matrix2x2 = (
+            (0.0, 0.0),
+            (0.0, 0.0),
+        )
+
+        matrix_2x2: Matrix2x2 = (
+            (1.0, 2.0),
+            (3.0, 4.0),
+        )
+
+        zero_3x3 = (
+            (0.0, 0.0, 0.0),
+            (0.0, 0.0, 0.0),
+            (0.0, 0.0, 0.0),
+        )
+
+        matrix_3x3 = get_rotation_matrix_x(90.0)
+
+        self.assertEqual(get_matrix_difference(matrix_2x2, zero_2x2), matrix_2x2)
+        self.assertEqual(get_matrix_difference(matrix_3x3, zero_3x3), matrix_3x3)
+
+    def test_get_matrix_difference_is_anti_commutative(self) -> None:
+        i = (
+            (1.0, -2.0, 3.5),
+            (0.25, 5.0, -6.0),
+            (7.0, 8.0, 0.0),
+        )
+
+        j = (
+            (2.0, 4.0, -1.0),
+            (0.5, -3.0, 6.0),
+            (1.0, 0.0, 9.0),
+        )
+
+        forward = get_matrix_difference(i, j)
+
+        backward = get_matrix_difference(j, i)
+
+        for row, backward_row in zip(forward, backward):
+            for value, backward_value in zip(row, backward_row):
+                self.assertEqual(value, -backward_value)
+
+    def test_get_matrix_difference_undoes_get_matrix_sum(self) -> None:
+        i = (
+            (1.0, 2.0, 3.0),
+            (4.0, 5.0, 6.0),
+            (7.0, 8.0, 9.0),
+        )
+
+        j = (
+            (0.5, -1.0, 2.0),
+            (3.0, 0.0, -4.0),
+            (1.5, 2.5, -0.5),
+        )
+
+        self.assertEqual(get_matrix_difference(get_matrix_sum(i, j), j), i)
+
+    def test_get_matrix_difference_mismatched_sizes_raises_value_error(self) -> None:
+        i = get_identity_matrix(2)
+
+        j = get_identity_matrix(3)
+
+        with self.assertRaises(ValueError):
+            get_matrix_difference(i, j)  # type: ignore
+
+        with self.assertRaises(ValueError):
+            get_matrix_difference(j, i)  # type: ignore
+
+    def test_get_matrix_difference_invalid_size_raises_value_error(self) -> None:
+        matrix = (
+            (1.0, 0.0, 0.0, 0.0),
+            (0.0, 1.0, 0.0, 0.0),
+            (0.0, 0.0, 1.0, 0.0),
+            (0.0, 0.0, 0.0, 1.0),
+        )
+
+        with self.assertRaises(ValueError):
+            get_matrix_difference(matrix, matrix)  # type: ignore
+
+    def test_get_matrix_difference_is_exported_from_package_root(self) -> None:
+        self.assertIs(satelles.get_matrix_difference, get_matrix_difference)
+        self.assertIn("get_matrix_difference", satelles.__all__)
 
 
 # **************************************************************************************
