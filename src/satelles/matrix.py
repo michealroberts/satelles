@@ -403,3 +403,33 @@ def get_matrix_trace(matrix: Union[Matrix2x2, Matrix3x3]) -> float:
 
 
 # **************************************************************************************
+
+
+def get_matrix_determinant(matrix: Union[Matrix2x2, Matrix3x3]) -> float:
+    """
+    Get the determinant of a 2x2 or 3x3 matrix.
+
+    Args:
+        matrix (Matrix2x2 | Matrix3x3): The matrix to get the determinant of.
+
+    Returns:
+        float: The determinant of the matrix.
+
+    Raises:
+        ValueError: If the matrix is not 2x2 or 3x3.
+    """
+    if len(matrix) == 2:
+        return matrix[0][0] * matrix[1][1] - matrix[0][1] * matrix[1][0]
+
+    if len(matrix) != 3:
+        raise ValueError(
+            f"Cannot get the determinant of a {len(matrix)}x{len(matrix)} matrix.",
+        )
+
+    (a, b, c), (d, e, f), (g, h, i) = matrix
+
+    # Expand along the first row by cofactors, e.g., a(ei − fh) − b(di − fg) + c(dh − eg):
+    return a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g)
+
+
+# **************************************************************************************
