@@ -1250,6 +1250,119 @@ class TestConvertECEFToEastNorthUp(unittest.TestCase):
 
         self.assertCoordinatesAlmostEqual(result, expected)
 
+    def test_matches_chained_rotations(self) -> None:
+        """
+        The result should match rotating the observer-relative offset by -(90° + λ)
+        about z, then by -(90° - φ) about x.
+        """
+        ecef = CartesianCoordinate(x=-1033479.383, y=7901295.275, z=6380356.596)
+
+        for latitude, longitude in (
+            (0.0, 0.0),
+            (19.8207, -155.468),
+            (-33.8688, 151.2093),
+            (51.4769, -0.0005),
+            (-89.5, 45.0),
+        ):
+            with self.subTest(latitude=latitude, longitude=longitude):
+                observer = GeographicCoordinate(
+                    latitude=latitude,
+                    longitude=longitude,
+                    elevation=4205.0,
+                )
+
+                site = convert_lla_to_ecef(lla=observer)
+
+                offset = CartesianCoordinate(
+                    x=ecef["x"] - site["x"],
+                    y=ecef["y"] - site["y"],
+                    z=ecef["z"] - site["z"],
+                )
+
+                result = convert_ecef_to_enu(ecef=ecef, observer=observer)
+
+                expected = rotate(
+                    rotate(offset, -(90.0 + longitude), "z"),
+                    -(90.0 - latitude),
+                    "x",
+                )
+
+                self.assertAlmostEqual(result["x"], expected["x"], delta=1e-6)
+                self.assertAlmostEqual(result["y"], expected["y"], delta=1e-6)
+                self.assertAlmostEqual(result["z"], expected["z"], delta=1e-6)
+
+    def test_preserves_distance_to_observer(self) -> None:
+        """
+        The ENU vector should have the same length as the ECEF offset from the observer.
+        """
+        ecef = CartesianCoordinate(x=-1033479.383, y=7901295.275, z=6380356.596)
+
+        observer = GeographicCoordinate(
+            latitude=19.8207,
+            longitude=-155.468,
+            elevation=4205.0,
+        )
+
+        site = convert_lla_to_ecef(lla=observer)
+
+        result = convert_ecef_to_enu(ecef=ecef, observer=observer)
+
+        self.assertAlmostEqual(
+            sqrt(result["x"] ** 2 + result["y"] ** 2 + result["z"] ** 2),
+            sqrt(
+                (ecef["x"] - site["x"]) ** 2
+                + (ecef["y"] - site["y"]) ** 2
+                + (ecef["z"] - site["z"]) ** 2
+            ),
+            delta=1e-6,
+        )
+
+    def test_pure_north_at_north_pole_is_negative_x(self) -> None:
+        """
+        At the north pole with longitude 0°, North points along ECEF -x.
+        """
+        observer = GeographicCoordinate(latitude=90.0, longitude=0.0, elevation=0.0)
+
+        site = convert_lla_to_ecef(lla=observer)
+
+        sat_ecef = CartesianCoordinate(x=site["x"] - 1.0, y=site["y"], z=site["z"])
+
+        result = convert_ecef_to_enu(ecef=sat_ecef, observer=observer)
+
+        self.assertCoordinatesAlmostEqual(
+            result, CartesianCoordinate(x=0.0, y=1.0, z=0.0)
+        )
+
+    def test_pure_east_at_longitude_90_is_negative_x(self) -> None:
+        """
+        At latitude 0°, longitude 90°, East points along ECEF -x.
+        """
+        observer = GeographicCoordinate(latitude=0.0, longitude=90.0, elevation=0.0)
+
+        site = convert_lla_to_ecef(lla=observer)
+
+        sat_ecef = CartesianCoordinate(x=site["x"] - 1.0, y=site["y"], z=site["z"])
+
+        result = convert_ecef_to_enu(ecef=sat_ecef, observer=observer)
+
+        self.assertCoordinatesAlmostEqual(
+            result, CartesianCoordinate(x=1.0, y=0.0, z=0.0)
+        )
+
+    def test_returns_cartesian_coordinate(self) -> None:
+        """
+        The result should be a plain CartesianCoordinate dict.
+        """
+        observer = GeographicCoordinate(latitude=10.0, longitude=20.0, elevation=100.0)
+
+        result = convert_ecef_to_enu(
+            ecef=CartesianCoordinate(x=1.0, y=2.0, z=3.0),
+            observer=observer,
+        )
+
+        self.assertIsInstance(result, dict)
+        self.assertEqual(set(result.keys()), {"x", "y", "z"})
+
 
 # **************************************************************************************
 

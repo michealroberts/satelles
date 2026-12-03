@@ -31,6 +31,7 @@ from .matrix import (
     get_rotation_matrix_z,
 )
 from .orbit import get_orbital_radius
+from .vector import subtract
 
 # **************************************************************************************
 
@@ -356,31 +357,25 @@ def convert_ecef_to_enu(
 
     site = convert_lla_to_ecef(lla=observer)
 
-    # The ECEF relative coordinates are the coordinates of the observer in the ECEF frame:
-    dx = ecef["x"] - site["x"]
-    dy = ecef["y"] - site["y"]
-    dz = ecef["z"] - site["z"]
+    # The ECEF relative coordinates are the coordinates of the target relative to the
+    # observer in the ECEF frame:
+    offset = subtract(ecef, site)
 
-    # Convert the latitude and longitude to radians:
-    φ = radians(observer["latitude"])
-    θ = radians(observer["longitude"])
+    φ = observer["latitude"]
 
-    # The east coordinate is the projection of the ECEF coordinates onto the local
-    # east-west plane. The negative sine is used here because the eastward direction
-    # involves a rotation in the negative sense around the z-axis in the ENU
-    # coordinate system:
-    east = -sin(θ) * dx + cos(θ) * dy
+    θ = observer["longitude"]
 
-    # The north coordinate is the projection of the ECEF coordinates onto the local
-    # meridian:
-    north = -sin(φ) * cos(θ) * dx - sin(φ) * sin(θ) * dy + cos(φ) * dz
-
-    # The up coordinate is the projection of the ECEF coordinates onto the local
-    # vertical:
-    up = cos(φ) * cos(θ) * dx + cos(φ) * sin(θ) * dy + sin(φ) * dz
+    # Rotate by -(90° + θ) about the z-axis to bring east onto x, then by -(90° - φ)
+    # about the x-axis to bring the local vertical onto z, as R = Rx(φ - 90°) ·
+    # Rz(-(90° + θ)). The rows of R are the east, north and up unit vectors:
+    #
+    #   east  = (-sin θ, cos θ, 0)
+    #   north = (-sin φ cos θ, -sin φ sin θ, cos φ)
+    #   up    = (cos φ cos θ, cos φ sin θ, sin φ)
+    rotation = get_rotation_matrix_x(φ - 90.0) @ get_rotation_matrix_z(-(90.0 + θ))
 
     # The East North-Up coordinates are now in the rotated frame:
-    return CartesianCoordinate(x=east, y=north, z=up)
+    return get_matrix_vector_product(rotation, offset)
 
 
 # **************************************************************************************
