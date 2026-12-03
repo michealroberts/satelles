@@ -10,6 +10,7 @@ from math import cos, radians
 from typing import Literal
 
 import satelles
+from satelles.common import CartesianCoordinate
 from satelles.matrix import (
     Matrix,
     Matrix2x2,
@@ -21,12 +22,14 @@ from satelles.matrix import (
     get_matrix_sum,
     get_matrix_trace,
     get_matrix_transpose,
+    get_matrix_vector_product,
     get_rotation_matrix_x,
     get_rotation_matrix_y,
     get_rotation_matrix_z,
     get_scaled_matrix,
     multiply,
 )
+from satelles.vector import Vector
 
 # **************************************************************************************
 
@@ -2476,6 +2479,148 @@ class TestMatrix(unittest.TestCase):
     def test_matrix_is_exported_from_package_root(self) -> None:
         self.assertIs(satelles.Matrix, Matrix)
         self.assertIn("Matrix", satelles.__all__)
+
+
+# **************************************************************************************
+
+
+class TestGetMatrixVectorProduct(unittest.TestCase):
+    def test_get_matrix_vector_product_2x3_by_3_returns_2(self) -> None:
+        matrix = Matrix(
+            (
+                (1.0, 2.0, 3.0),
+                (4.0, 5.0, 6.0),
+            )
+        )
+
+        result = get_matrix_vector_product(matrix, Vector((1.0, 0.0, -1.0)))
+
+        self.assertIsInstance(result, Vector)
+        self.assertEqual(result, (-2.0, -2.0))
+
+    def test_get_matrix_vector_product_3x1_by_1_returns_3(self) -> None:
+        matrix = Matrix(
+            (
+                (1.0,),
+                (2.0,),
+                (3.0,),
+            )
+        )
+
+        result = get_matrix_vector_product(matrix, Vector((2.0,)))
+
+        self.assertIsInstance(result, Vector)
+        self.assertEqual(result, (2.0, 4.0, 6.0))
+
+    def test_get_matrix_vector_product_1x1(self) -> None:
+        self.assertEqual(
+            get_matrix_vector_product(Matrix(((2.0,),)), Vector((5.0,))), (10.0,)
+        )
+
+    def test_get_matrix_vector_product_identity_returns_original(self) -> None:
+        vector = Vector((1.0, -2.0, 3.0, -4.0))
+
+        self.assertEqual(
+            get_matrix_vector_product(get_identity_matrix(4), vector), vector
+        )
+
+    def test_get_matrix_vector_product_rotation_z_90_maps_x_to_y(self) -> None:
+        result = get_matrix_vector_product(
+            get_rotation_matrix_z(90.0), Vector(x=1.0, y=0.0, z=0.0)
+        )
+
+        self.assertIsInstance(result, Vector)
+        self.assertAlmostEqual(result.x, 0.0, places=12)
+        self.assertAlmostEqual(result.y, 1.0, places=12)
+        self.assertAlmostEqual(result.z, 0.0, places=12)
+
+    def test_get_matrix_vector_product_matches_multiply_by_column(self) -> None:
+        matrix = Matrix(
+            (
+                (1.0, 0.0, 2.0, -1.0),
+                (3.0, 0.0, 0.0, 5.0),
+                (2.0, 1.0, 4.0, -3.0),
+            )
+        )
+
+        vector = Vector((1.0, 2.0, 3.0, 4.0))
+
+        column = multiply(matrix, Matrix((value,) for value in vector))
+
+        self.assertEqual(
+            get_matrix_vector_product(matrix, vector),
+            tuple(row[0] for row in column),
+        )
+
+    def test_get_matrix_vector_product_accepts_plain_tuple_vector(self) -> None:
+        result = get_matrix_vector_product(
+            get_identity_matrix(2),
+            (3.0, 4.0),  # type: ignore
+        )
+
+        self.assertIsInstance(result, Vector)
+        self.assertEqual(result, (3.0, 4.0))
+
+    def test_get_matrix_vector_product_mismatched_size_raises_value_error(
+        self,
+    ) -> None:
+        matrix = Matrix(((1.0, 2.0, 3.0), (4.0, 5.0, 6.0)))
+
+        with self.assertRaises(ValueError):
+            get_matrix_vector_product(matrix, Vector((1.0, 2.0)))
+
+    def test_get_matrix_vector_product_ragged_matrix_raises_value_error(
+        self,
+    ) -> None:
+        matrix = (
+            (1.0, 2.0),
+            (3.0,),
+        )
+
+        with self.assertRaises(ValueError):
+            get_matrix_vector_product(matrix, Vector((1.0, 2.0)))  # type: ignore
+
+    def test_get_matrix_vector_product_cartesian_coordinate(self) -> None:
+        result = get_matrix_vector_product(
+            get_rotation_matrix_z(90.0), CartesianCoordinate(x=1.0, y=0.0, z=0.0)
+        )
+
+        self.assertNotIsInstance(result, Vector)
+        self.assertEqual(set(result.keys()), {"x", "y", "z"})
+        self.assertAlmostEqual(result["x"], 0.0, places=12)
+        self.assertAlmostEqual(result["y"], 1.0, places=12)
+        self.assertAlmostEqual(result["z"], 0.0, places=12)
+
+    def test_get_matrix_vector_product_cartesian_coordinate_by_identity(
+        self,
+    ) -> None:
+        coordinate = CartesianCoordinate(x=1.5, y=-2.0, z=3.25)
+
+        self.assertEqual(
+            get_matrix_vector_product(get_identity_matrix(3), coordinate),
+            {"x": 1.5, "y": -2.0, "z": 3.25},
+        )
+
+    def test_get_matrix_vector_product_cartesian_coordinate_requires_3x3(
+        self,
+    ) -> None:
+        coordinate = CartesianCoordinate(x=1.0, y=2.0, z=3.0)
+
+        with self.assertRaises(ValueError):
+            get_matrix_vector_product(
+                get_identity_matrix(2),
+                coordinate,  # type: ignore
+            )
+
+        with self.assertRaises(ValueError):
+            get_matrix_vector_product(
+                Matrix(((1.0, 2.0, 3.0), (4.0, 5.0, 6.0))),
+                coordinate,  # type: ignore
+            )
+
+    def test_get_matrix_vector_product_is_exported_from_package_root(self) -> None:
+        self.assertIs(satelles.get_matrix_vector_product, get_matrix_vector_product)
+        self.assertIn("get_matrix_vector_product", satelles.__all__)
 
 
 # **************************************************************************************

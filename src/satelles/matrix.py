@@ -7,7 +7,10 @@
 
 from math import cos, isclose, radians, sin
 from sys import float_info
-from typing import Generic, Iterable, Literal, Tuple, TypeVar, overload
+from typing import Generic, Iterable, Literal, Tuple, TypeVar, Union, overload
+
+from .common import CartesianCoordinate
+from .vector import Vector
 
 # **************************************************************************************
 
@@ -581,6 +584,66 @@ def get_matrix_inverse(matrix: Matrix[N, N]) -> Matrix[N, N]:
                 ]
 
     return Matrix(row[size:] for row in rows)
+
+
+# **************************************************************************************
+
+
+@overload
+def get_matrix_vector_product(matrix: Matrix[R, C], vector: Vector[C]) -> Vector[R]: ...
+
+
+@overload
+def get_matrix_vector_product(
+    matrix: Matrix3x3, vector: CartesianCoordinate
+) -> CartesianCoordinate: ...
+
+
+def get_matrix_vector_product(
+    matrix: Matrix, vector: Union[Vector, CartesianCoordinate]
+) -> Union[Vector, CartesianCoordinate]:
+    """
+    Multiply an R x C matrix by a vector of C components, (treated as a column).
+
+    Args:
+        matrix (Matrix[R, C]): The matrix, (R rows by C columns).
+        vector (Vector[C] | CartesianCoordinate): The vector of C components, or a
+        CartesianCoordinate when the matrix is 3x3.
+
+    Returns:
+        Vector[R] | CartesianCoordinate: The product, a Vector of R components, or a
+        CartesianCoordinate when given a CartesianCoordinate.
+
+    Raises:
+        ValueError: If the matrix is not rectangular, if the number of columns does
+        not equal the number of components, or if a CartesianCoordinate is given with
+        a matrix that is not 3x3.
+    """
+    left = Matrix(matrix)
+
+    if isinstance(vector, tuple):
+        column = Vector(vector)
+
+        if left.columns != column.size:
+            raise ValueError(
+                f"Cannot multiply a {left.rows}x{left.columns} matrix by a "
+                f"{column.size}-dimensional vector."
+            )
+
+        # Each component is the dot product of a row of the matrix with the vector:
+        return Vector(sum(a * b for a, b in zip(row, column)) for row in left)
+
+    if left.rows != 3 or left.columns != 3:
+        raise ValueError(
+            f"Cannot multiply a {left.rows}x{left.columns} matrix by a "
+            "CartesianCoordinate, (the matrix must be 3x3)."
+        )
+
+    product = get_matrix_vector_product(
+        left, Vector(x=vector["x"], y=vector["y"], z=vector["z"])
+    )
+
+    return CartesianCoordinate(x=product.x, y=product.y, z=product.z)
 
 
 # **************************************************************************************
