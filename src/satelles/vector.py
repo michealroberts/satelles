@@ -5,7 +5,7 @@
 
 # **************************************************************************************
 
-from math import acos, cos, degrees, isclose, radians, sin, sqrt
+from math import acos, degrees, isclose, sqrt
 from sys import float_info
 from typing import Generic, Iterable, Literal, Optional, Tuple, TypeVar
 
@@ -242,35 +242,25 @@ def rotate(
     Raises:
         ValueError: If the provided axis is not one of 'x', 'y', or 'z'.
     """
-    x, y, z = vector["x"], vector["y"], vector["z"]
+    # Imported here, as the matrix module imports Vector from this module:
+    from .matrix import (
+        get_matrix_vector_product,
+        get_rotation_matrix_x,
+        get_rotation_matrix_y,
+        get_rotation_matrix_z,
+    )
 
-    A = radians(angle)
-
-    # Rotate the vector around the z-axis:
-    if axis == "z":
-        return CartesianCoordinate(
-            x=x * cos(A) - y * sin(A),
-            y=x * sin(A) + y * cos(A),
-            z=z,
-        )
-
-    # Rotate the vector around the x-axis:
+    # Select the right-handed active rotation matrix for the requested axis:
     if axis == "x":
-        return CartesianCoordinate(
-            x=x,
-            y=y * cos(A) - z * sin(A),
-            z=y * sin(A) + z * cos(A),
-        )
+        matrix = get_rotation_matrix_x(angle)
+    elif axis == "y":
+        matrix = get_rotation_matrix_y(angle)
+    elif axis == "z":
+        matrix = get_rotation_matrix_z(angle)
+    else:
+        raise ValueError("Axis must be 'x', 'y', or 'z'.")
 
-    # Rotate the vector around the y-axis:
-    if axis == "y":
-        return CartesianCoordinate(
-            x=x * cos(A) + z * sin(A),
-            y=y,
-            z=-x * sin(A) + z * cos(A),
-        )
-
-    raise ValueError("Axis must be 'x', 'y', or 'z'.")
+    return get_matrix_vector_product(matrix, vector)
 
 
 # **************************************************************************************
