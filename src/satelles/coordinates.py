@@ -23,8 +23,13 @@ from celerity.temporal import (
 
 from .common import CartesianCoordinate, TopocentricCoordinate
 from .earth import EARTH_EQUATORIAL_RADIUS, EARTH_FLATTENING_FACTOR
+from .matrix import (
+    get_matrix_transpose,
+    get_matrix_vector_product,
+    get_rotation_matrix_x,
+    get_rotation_matrix_z,
+)
 from .orbit import get_orbital_radius
-from .vector import rotate
 
 # **************************************************************************************
 
@@ -95,17 +100,16 @@ def convert_perifocal_to_eci(
     Returns:
         CartesianCoordinate: The ECI coordinates (x, y, z).
     """
-    # Rotate by argument of perigee around the z-axis:
-    rotated_z = rotate(perifocal, argument_of_perigee, "z")
+    # Compose the rotations by argument of perigee about z, inclination about x, then
+    # Right Ascension of Ascending Node (RAAN) about z, as R = Rz(Ω) · Rx(i) · Rz(ω):
+    rotation = (
+        get_rotation_matrix_z(raan)
+        @ get_rotation_matrix_x(inclination)
+        @ get_rotation_matrix_z(argument_of_perigee)
+    )
 
-    # Rotate by inclination around the x-axis:
-    rotated_x = rotate(rotated_z, inclination, "x")
-
-    # Rotate by Right Ascension of Ascending Node (RAAN) around the z-axis:
-    eci = rotate(rotated_x, raan, "z")
-
-    # The ECI coordinates are now in the rotated frame:
-    return eci
+    # Apply the rotation to move the perifocal coordinates into the ECI frame:
+    return get_matrix_vector_product(rotation, perifocal)
 
 
 # **************************************************************************************
@@ -129,17 +133,15 @@ def convert_eci_to_perifocal(
     Returns:
         CartesianCoordinate: The perifocal coordinates (x, y, z).
     """
-    # Inverse rotate by Right Ascension of Ascending Node (RAAN) around the z-axis:
-    rotated_z = rotate(eci, -raan, "z")
+    # Compose the perifocal to ECI rotation, as R = Rz(Ω) · Rx(i) · Rz(ω):
+    rotation = (
+        get_rotation_matrix_z(raan)
+        @ get_rotation_matrix_x(inclination)
+        @ get_rotation_matrix_z(argument_of_perigee)
+    )
 
-    # Inverse rotate by inclination around the x-axis:
-    rotated_x = rotate(rotated_z, -inclination, "x")
-
-    # Inverse rotate by argument of perigee around the z-axis:
-    perifocal = rotate(rotated_x, -argument_of_perigee, "z")
-
-    # The perifocal coordinates are now in the inversely rotated frame:
-    return perifocal
+    # A rotation matrix is orthogonal, so its inverse is its transpose:
+    return get_matrix_vector_product(get_matrix_transpose(rotation), eci)
 
 
 # **************************************************************************************
