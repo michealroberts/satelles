@@ -16,7 +16,7 @@ from celerity.coordinates import (
     HorizontalCoordinate,
 )
 from celerity.equinox import get_equation_of_the_equinoxes
-from celerity.temporal import get_greenwich_sidereal_time
+from celerity.temporal import get_greenwich_sidereal_time, get_ut1_utc_offset
 
 from satelles import (
     EARTH_EQUATORIAL_RADIUS,
@@ -63,6 +63,18 @@ ERFA_ITRF: CartesianCoordinate = CartesianCoordinate(
     y=7901295.275415788,
     z=6380356.595751133,
 )
+
+# **************************************************************************************
+
+
+def get_apparent_sidereal_angle(when: datetime) -> float:
+    """
+    Greenwich apparent sidereal time (in degrees), as used by the ECEF ↔ ECI conversions.
+    """
+    GMST = get_greenwich_sidereal_time(date=when, dut1=get_ut1_utc_offset(when))
+
+    return GMST * 15 + get_equation_of_the_equinoxes(date=when)
+
 
 # **************************************************************************************
 
@@ -393,6 +405,93 @@ class TestConvertECEFToECI(unittest.TestCase):
         self.assertAlmostEqual(result["y"], VALLADO_PEF["y"], delta=1e-4)
         self.assertAlmostEqual(result["z"], VALLADO_PEF["z"], delta=1e-4)
 
+    def test_matches_chained_rotations(self) -> None:
+        """
+        The result should match rotating by -yp about x, -xp about y, then GAST about z.
+        """
+        ecef: CartesianCoordinate = CartesianCoordinate(
+            x=-1033479.3828855654,
+            y=7901295.275415788,
+            z=6380356.595751133,
+        )
+
+        when = datetime(2025, 1, 1, 3, 0, 0, tzinfo=timezone.utc)
+
+        GAST = get_apparent_sidereal_angle(when)
+
+        for xp, yp in ((0.0, 0.0), (0.5, -0.25), (-0.140682 / 3600, 0.333309 / 3600)):
+            with self.subTest(xp=xp, yp=yp):
+                result = convert_ecef_to_eci(
+                    ecef=ecef,
+                    when=when,
+                    polar_motion=PolarMotionParameters(x=xp, y=yp),
+                )
+                expected = rotate(rotate(rotate(ecef, -yp, "x"), -xp, "y"), GAST, "z")
+                self.assertAlmostEqual(result["x"], expected["x"], delta=1e-6)
+                self.assertAlmostEqual(result["y"], expected["y"], delta=1e-6)
+                self.assertAlmostEqual(result["z"], expected["z"], delta=1e-6)
+
+    def test_preserves_magnitude(self) -> None:
+        """
+        The rotation should not change the length of the position vector.
+        """
+        ecef: CartesianCoordinate = CartesianCoordinate(
+            x=-1033479.3828855654,
+            y=7901295.275415788,
+            z=6380356.595751133,
+        )
+
+        result = convert_ecef_to_eci(
+            ecef=ecef,
+            when=datetime(2025, 1, 1, 3, 0, 0, tzinfo=timezone.utc),
+            polar_motion=PolarMotionParameters(x=0.5, y=-0.25),
+        )
+
+        self.assertAlmostEqual(
+            sqrt(result["x"] ** 2 + result["y"] ** 2 + result["z"] ** 2),
+            sqrt(ecef["x"] ** 2 + ecef["y"] ** 2 + ecef["z"] ** 2),
+            delta=1e-6,
+        )
+
+    def test_round_trip_with_eci_to_ecef(self) -> None:
+        """
+        ECEF → ECI → ECEF with non-zero polar motion should return the original position.
+        """
+        when = datetime(2025, 1, 1, 0, 0, 0, tzinfo=timezone.utc)
+
+        ecef: CartesianCoordinate = CartesianCoordinate(
+            x=-1033479.3828855654,
+            y=7901295.275415788,
+            z=6380356.595751133,
+        )
+
+        eci = convert_ecef_to_eci(
+            ecef=ecef,
+            when=when,
+            polar_motion=VALLADO_POLAR_MOTION,
+        )
+
+        result = convert_eci_to_ecef(
+            eci=eci,
+            when=when,
+            polar_motion=VALLADO_POLAR_MOTION,
+        )
+
+        self.assertAlmostEqual(result["x"], ecef["x"], delta=1e-6)
+        self.assertAlmostEqual(result["y"], ecef["y"], delta=1e-6)
+        self.assertAlmostEqual(result["z"], ecef["z"], delta=1e-6)
+
+    def test_returns_cartesian_coordinate(self) -> None:
+        """
+        The result should be a plain CartesianCoordinate dict.
+        """
+        result = convert_ecef_to_eci(
+            ecef=CartesianCoordinate(x=1.0, y=2.0, z=3.0),
+            when=datetime(2025, 1, 1, 3, 0, 0, tzinfo=timezone.utc),
+        )
+        self.assertIsInstance(result, dict)
+        self.assertEqual(set(result.keys()), {"x", "y", "z"})
+
 
 # **************************************************************************************
 
@@ -559,6 +658,65 @@ class TestConvertECIToECEF(unittest.TestCase):
         self.assertAlmostEqual(result["x"], eci["x"], delta=1e-4)
         self.assertAlmostEqual(result["y"], eci["y"], delta=1e-4)
         self.assertAlmostEqual(result["z"], eci["z"], delta=1e-4)
+
+    def test_matches_chained_rotations(self) -> None:
+        """
+        The result should match rotating by -GAST about z, xp about y, then yp about x.
+        """
+        eci: CartesianCoordinate = CartesianCoordinate(
+            x=5102508.958,
+            y=6123011.401,
+            z=6378136.928,
+        )
+
+        when = datetime(2025, 1, 1, 3, 0, 0, tzinfo=timezone.utc)
+
+        GAST = get_apparent_sidereal_angle(when)
+
+        for xp, yp in ((0.0, 0.0), (0.5, -0.25), (-0.140682 / 3600, 0.333309 / 3600)):
+            with self.subTest(xp=xp, yp=yp):
+                result = convert_eci_to_ecef(
+                    eci=eci,
+                    when=when,
+                    polar_motion=PolarMotionParameters(x=xp, y=yp),
+                )
+                expected = rotate(rotate(rotate(eci, -GAST, "z"), xp, "y"), yp, "x")
+                self.assertAlmostEqual(result["x"], expected["x"], delta=1e-6)
+                self.assertAlmostEqual(result["y"], expected["y"], delta=1e-6)
+                self.assertAlmostEqual(result["z"], expected["z"], delta=1e-6)
+
+    def test_preserves_magnitude(self) -> None:
+        """
+        The rotation should not change the length of the position vector.
+        """
+        eci: CartesianCoordinate = CartesianCoordinate(
+            x=5102508.958,
+            y=6123011.401,
+            z=6378136.928,
+        )
+
+        result = convert_eci_to_ecef(
+            eci=eci,
+            when=datetime(2025, 1, 1, 3, 0, 0, tzinfo=timezone.utc),
+            polar_motion=PolarMotionParameters(x=0.5, y=-0.25),
+        )
+
+        self.assertAlmostEqual(
+            sqrt(result["x"] ** 2 + result["y"] ** 2 + result["z"] ** 2),
+            sqrt(eci["x"] ** 2 + eci["y"] ** 2 + eci["z"] ** 2),
+            delta=1e-6,
+        )
+
+    def test_returns_cartesian_coordinate(self) -> None:
+        """
+        The result should be a plain CartesianCoordinate dict.
+        """
+        result = convert_eci_to_ecef(
+            eci=CartesianCoordinate(x=1.0, y=2.0, z=3.0),
+            when=datetime(2025, 1, 1, 3, 0, 0, tzinfo=timezone.utc),
+        )
+        self.assertIsInstance(result, dict)
+        self.assertEqual(set(result.keys()), {"x", "y", "z"})
 
 
 # **************************************************************************************

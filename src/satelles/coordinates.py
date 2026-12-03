@@ -27,6 +27,7 @@ from .matrix import (
     get_matrix_transpose,
     get_matrix_vector_product,
     get_rotation_matrix_x,
+    get_rotation_matrix_y,
     get_rotation_matrix_z,
 )
 from .orbit import get_orbital_radius
@@ -185,30 +186,15 @@ def convert_ecef_to_eci(
     # sidereal time:
     GAST = GMST * 15 + E
 
-    x_polar_motion = radians(polar_motion["x"])
-
-    y_polar_motion = radians(polar_motion["y"])
-
-    θ = radians(GAST)
-
-    x1 = ecef["x"]
-
-    y1 = ecef["y"] * cos(y_polar_motion) + ecef["z"] * sin(y_polar_motion)
-
-    z1 = -ecef["y"] * sin(y_polar_motion) + ecef["z"] * cos(y_polar_motion)
-
-    x2 = x1 * cos(x_polar_motion) - z1 * sin(x_polar_motion)
-
-    y2 = y1
-
-    z2 = x1 * sin(x_polar_motion) + z1 * cos(x_polar_motion)
-
-    # Rotate around Z-axis (from ECEF to ECI) using the GAST:
-    return CartesianCoordinate(
-        x=x2 * cos(θ) - y2 * sin(θ),
-        y=x2 * sin(θ) + y2 * cos(θ),
-        z=z2,
+    # Undo the polar motion (from ECEF to PEF), then rotate around the Z-axis (from
+    # PEF to ECI) using the GAST, as r_ECI = Rz(GAST) · Ry(-xp) · Rx(-yp) · r_ECEF:
+    rotation = (
+        get_rotation_matrix_z(GAST)
+        @ get_rotation_matrix_y(-polar_motion["x"])
+        @ get_rotation_matrix_x(-polar_motion["y"])
     )
+
+    return get_matrix_vector_product(rotation, ecef)
 
 
 # **************************************************************************************
@@ -252,31 +238,17 @@ def convert_eci_to_ecef(
     # sidereal time:
     GAST = GMST * 15 + E
 
-    x_polar_motion = radians(polar_motion["x"])
-
-    y_polar_motion = radians(polar_motion["y"])
-
-    θ = radians(GAST)
-
-    # Rotate around Z-axis (from ECI to PEF) using the GAST:
-    x1 = eci["x"] * cos(θ) + eci["y"] * sin(θ)
-
-    y1 = -eci["x"] * sin(θ) + eci["y"] * cos(θ)
-
-    z1 = eci["z"]
-
-    # Apply the polar motion (from PEF to ECEF), r_ECEF = R1(-yp) · R2(-xp) · r_PEF:
-    x2 = x1 * cos(x_polar_motion) + z1 * sin(x_polar_motion)
-
-    y2 = y1
-
-    z2 = -x1 * sin(x_polar_motion) + z1 * cos(x_polar_motion)
-
-    return CartesianCoordinate(
-        x=x2,
-        y=y2 * cos(y_polar_motion) - z2 * sin(y_polar_motion),
-        z=y2 * sin(y_polar_motion) + z2 * cos(y_polar_motion),
+    # Compose the ECEF to ECI rotation, as R = Rz(GAST) · Ry(-xp) · Rx(-yp):
+    rotation = (
+        get_rotation_matrix_z(GAST)
+        @ get_rotation_matrix_y(-polar_motion["x"])
+        @ get_rotation_matrix_x(-polar_motion["y"])
     )
+
+    # A rotation matrix is orthogonal, so its inverse is its transpose, which rotates
+    # around the Z-axis (from ECI to PEF) and then applies the polar motion (from PEF
+    # to ECEF), r_ECEF = R1(-yp) · R2(-xp) · R3(GAST) · r_ECI:
+    return get_matrix_vector_product(get_matrix_transpose(rotation), eci)
 
 
 # **************************************************************************************
