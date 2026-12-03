@@ -35,6 +35,7 @@ from satelles import (
     convert_perifocal_to_eci,
     get_eccentric_anomaly,
     get_perifocal_coordinate,
+    rotate,
 )
 from satelles.coordinates import PolarMotionParameters
 
@@ -196,6 +197,48 @@ class TestConvertPerifocalToECI(unittest.TestCase):
         result = convert_perifocal_to_eci(perifocal, 45, 45, 45)
         expected: CartesianCoordinate = {"x": -0.70710678, "y": 0.70710678, "z": 1.0}
         self.assertCoordinatesAlmostEqual(result, expected)
+
+    def test_matches_chained_rotations(self) -> None:
+        """
+        The result should match rotating by ω about z, i about x, then Ω about z.
+        """
+        perifocal: CartesianCoordinate = {"x": 6524.834, "y": -1234.5, "z": 12.25}
+
+        for ω, i, Ω in ((0.0, 0.0, 0.0), (30.5, 51.6, 247.4), (-73.2, 98.7, 12.0)):
+            with self.subTest(argument_of_perigee=ω, inclination=i, raan=Ω):
+                result = convert_perifocal_to_eci(perifocal, ω, i, Ω)
+                expected = rotate(rotate(rotate(perifocal, ω, "z"), i, "x"), Ω, "z")
+                self.assertCoordinatesAlmostEqual(result, expected, places=9)
+
+    def test_preserves_magnitude(self) -> None:
+        """
+        The rotation should not change the length of the position vector.
+        """
+        perifocal: CartesianCoordinate = {"x": 6524.834, "y": -1234.5, "z": 12.25}
+        result = convert_perifocal_to_eci(perifocal, 30.5, 51.6, 247.4)
+        self.assertAlmostEqual(
+            sqrt(result["x"] ** 2 + result["y"] ** 2 + result["z"] ** 2),
+            sqrt(perifocal["x"] ** 2 + perifocal["y"] ** 2 + perifocal["z"] ** 2),
+            places=9,
+        )
+
+    def test_round_trip_with_eci_to_perifocal(self) -> None:
+        """
+        Converting to ECI and back to perifocal should restore the input.
+        """
+        perifocal: CartesianCoordinate = {"x": 6524.834, "y": -1234.5, "z": 12.25}
+        eci = convert_perifocal_to_eci(perifocal, 30.5, 51.6, 247.4)
+        result = convert_eci_to_perifocal(eci, 30.5, 51.6, 247.4)
+        self.assertCoordinatesAlmostEqual(result, perifocal, places=9)
+
+    def test_returns_cartesian_coordinate(self) -> None:
+        """
+        The result should be a plain CartesianCoordinate dict.
+        """
+        perifocal: CartesianCoordinate = {"x": 1.0, "y": 2.0, "z": 3.0}
+        result = convert_perifocal_to_eci(perifocal, 30.5, 51.6, 247.4)
+        self.assertIsInstance(result, dict)
+        self.assertEqual(set(result.keys()), {"x", "y", "z"})
 
 
 # **************************************************************************************
@@ -658,6 +701,48 @@ class TestConvertECIToPerifocal(unittest.TestCase):
         result = convert_eci_to_perifocal(eci, 45, 45, 45)
         expected: CartesianCoordinate = {"x": 1.0, "y": 1.0, "z": 0.0}
         self.assertCoordinatesAlmostEqual(result, expected)
+
+    def test_matches_chained_inverse_rotations(self) -> None:
+        """
+        The result should match rotating by -Ω about z, -i about x, then -ω about z.
+        """
+        eci: CartesianCoordinate = {"x": -4321.75, "y": 5012.5, "z": 1789.125}
+
+        for ω, i, Ω in ((0.0, 0.0, 0.0), (30.5, 51.6, 247.4), (-73.2, 98.7, 12.0)):
+            with self.subTest(argument_of_perigee=ω, inclination=i, raan=Ω):
+                result = convert_eci_to_perifocal(eci, ω, i, Ω)
+                expected = rotate(rotate(rotate(eci, -Ω, "z"), -i, "x"), -ω, "z")
+                self.assertCoordinatesAlmostEqual(result, expected, places=9)
+
+    def test_preserves_magnitude(self) -> None:
+        """
+        The rotation should not change the length of the position vector.
+        """
+        eci: CartesianCoordinate = {"x": -4321.75, "y": 5012.5, "z": 1789.125}
+        result = convert_eci_to_perifocal(eci, 30.5, 51.6, 247.4)
+        self.assertAlmostEqual(
+            sqrt(result["x"] ** 2 + result["y"] ** 2 + result["z"] ** 2),
+            sqrt(eci["x"] ** 2 + eci["y"] ** 2 + eci["z"] ** 2),
+            places=9,
+        )
+
+    def test_round_trip_with_perifocal_to_eci(self) -> None:
+        """
+        Converting to perifocal and back to ECI should restore the input.
+        """
+        eci: CartesianCoordinate = {"x": -4321.75, "y": 5012.5, "z": 1789.125}
+        perifocal = convert_eci_to_perifocal(eci, 30.5, 51.6, 247.4)
+        result = convert_perifocal_to_eci(perifocal, 30.5, 51.6, 247.4)
+        self.assertCoordinatesAlmostEqual(result, eci, places=9)
+
+    def test_returns_cartesian_coordinate(self) -> None:
+        """
+        The result should be a plain CartesianCoordinate dict.
+        """
+        eci: CartesianCoordinate = {"x": 1.0, "y": 2.0, "z": 3.0}
+        result = convert_eci_to_perifocal(eci, 30.5, 51.6, 247.4)
+        self.assertIsInstance(result, dict)
+        self.assertEqual(set(result.keys()), {"x", "y", "z"})
 
 
 # **************************************************************************************
