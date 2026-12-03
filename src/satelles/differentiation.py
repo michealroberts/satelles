@@ -8,6 +8,9 @@
 from math import factorial
 from typing import List
 
+from .matrix import Matrix, get_matrix_inverse, get_matrix_vector_product
+from .vector import Vector
+
 # **************************************************************************************
 
 
@@ -39,46 +42,30 @@ def compute_finite_difference_weights(
             f"Invalid order {order}: must be non-negative and less than the number of stencil points ({n})."
         )
 
-    # Build matrix of Taylor terms: row k has (xs[j] - x0)**k / k!:
-    matrix: List[List[float]] = [
-        [(xs[j] - x0) ** k / factorial(k) for j in range(n)] for k in range(n)
-    ]
+    # Scale the offsets by the widest one, so the Taylor matrix stays well conditioned
+    # for very closely or very widely spaced stencils (a single point at x0 is left
+    # unscaled):
+    h = max(abs(x - x0) for x in xs) or 1.0
+
+    # Build matrix of Taylor terms: row k has ((xs[j] - x0) / h)**k / k!:
+    matrix = Matrix(
+        [((xs[j] - x0) / h) ** k / factorial(k) for j in range(n)] for k in range(n)
+    )
 
     # Build vector so only the desired derivative order is targeted:
-    vector: List[float] = [1.0 if k == order else 0.0 for k in range(n)]
+    vector = Vector(1.0 if k == order else 0.0 for k in range(n))
 
-    # Forward elimination to make matrix upper-triangular and apply same operations
-    # to vector:
-    for i in range(n):
-        pivot = matrix[i][i]
+    # Solve the system for the scaled weights, a singular matrix means a degenerate
+    # stencil (e.g., repeated points):
+    try:
+        inverse = get_matrix_inverse(matrix)
+    except ValueError as error:
+        raise ZeroDivisionError(
+            "Degenerate stencil: the Taylor matrix is singular"
+        ) from error
 
-        if abs(pivot) < 1e-14:
-            raise ZeroDivisionError(f"Degenerate stencil: zero pivot at row {i}")
-
-        # Normalize row so pivot becomes 1 (keeps equation balanced):
-        inverse_pivot = 1.0 / pivot
-
-        for j in range(i, n):
-            matrix[i][j] *= inverse_pivot
-
-        vector[i] *= inverse_pivot
-
-        # Eliminate entries below pivot to zero out this column:
-        for r in range(i + 1, n):
-            factor = matrix[r][i]
-            for j in range(i, n):
-                matrix[r][j] -= factor * matrix[i][j]
-            vector[r] -= factor * vector[i]
-
-    # Back substitution solve for weights from the upper-triangular system:
-    weights: List[float] = [0.0] * n
-    for i in range(n - 1, -1, -1):
-        total = vector[i]
-        for j in range(i + 1, n):
-            total -= matrix[i][j] * weights[j]
-        weights[i] = total
-
-    return weights
+    # Undo the scaling, as each derivative of order k picks up a factor of 1 / h**k:
+    return [weight / h**order for weight in get_matrix_vector_product(inverse, vector)]
 
 
 # **************************************************************************************
