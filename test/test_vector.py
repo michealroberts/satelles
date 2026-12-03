@@ -19,6 +19,10 @@ from satelles import (
     dilate,
     distance,
     dot,
+    get_matrix_vector_product,
+    get_rotation_matrix_x,
+    get_rotation_matrix_y,
+    get_rotation_matrix_z,
     normalise,
     project,
     reject,
@@ -456,6 +460,73 @@ class TestRotateFunction(unittest.TestCase):
         vector = CartesianCoordinate(x=1.0, y=2.0, z=3.0)
         with self.assertRaises(ValueError):
             rotate(vector, 45, "a")  # "a" is not a valid axis
+
+    def test_rotate_matches_rotation_matrix_product(self) -> None:
+        """
+        Rotating about each axis should match applying the rotation matrix.
+        """
+        vector = CartesianCoordinate(x=1.5, y=-2.25, z=3.75)
+
+        matrices = {
+            "x": get_rotation_matrix_x,
+            "y": get_rotation_matrix_y,
+            "z": get_rotation_matrix_z,
+        }
+
+        axes: tuple[Literal["x", "y", "z"], ...] = ("x", "y", "z")
+
+        for axis in axes:
+            for degrees in (-123.4, 0.0, 17.5, 90.0, 271.0):
+                with self.subTest(axis=axis, angle=degrees):
+                    result = rotate(vector, degrees, axis)
+                    expected = get_matrix_vector_product(
+                        matrices[axis](degrees), vector
+                    )
+                    self.assertAlmostEqual(result["x"], expected["x"], places=12)
+                    self.assertAlmostEqual(result["y"], expected["y"], places=12)
+                    self.assertAlmostEqual(result["z"], expected["z"], places=12)
+
+    def test_rotate_preserves_magnitude(self) -> None:
+        """
+        Rotation should not change the length of the vector.
+        """
+        vector = CartesianCoordinate(x=1.5, y=-2.25, z=3.75)
+        length = math.sqrt(1.5**2 + 2.25**2 + 3.75**2)
+
+        axes: tuple[Literal["x", "y", "z"], ...] = ("x", "y", "z")
+
+        for axis in axes:
+            with self.subTest(axis=axis):
+                result = rotate(vector, 33.3, axis)
+                self.assertAlmostEqual(
+                    math.sqrt(result["x"] ** 2 + result["y"] ** 2 + result["z"] ** 2),
+                    length,
+                    places=12,
+                )
+
+    def test_rotate_inverse_restores_vector(self) -> None:
+        """
+        Rotating by an angle then by its negative should restore the vector.
+        """
+        vector = CartesianCoordinate(x=1.5, y=-2.25, z=3.75)
+
+        axes: tuple[Literal["x", "y", "z"], ...] = ("x", "y", "z")
+
+        for axis in axes:
+            with self.subTest(axis=axis):
+                result = rotate(rotate(vector, 58.0, axis), -58.0, axis)
+                self.assertAlmostEqual(result["x"], vector["x"], places=12)
+                self.assertAlmostEqual(result["y"], vector["y"], places=12)
+                self.assertAlmostEqual(result["z"], vector["z"], places=12)
+
+    def test_rotate_returns_cartesian_coordinate(self) -> None:
+        """
+        The rotated vector should be a plain CartesianCoordinate dict.
+        """
+        vector = CartesianCoordinate(x=1.0, y=2.0, z=3.0)
+        result = rotate(vector, 45.0, "z")
+        self.assertIsInstance(result, dict)
+        self.assertEqual(set(result.keys()), {"x", "y", "z"})
 
 
 # **************************************************************************************
